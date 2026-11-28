@@ -1,6 +1,6 @@
 # Changelog
 
-## Oathburn 2.2.0 (unreleased)
+## Oathburn 2.2.0 (unreleased; 2.2.0rc1 published to claim the name)
 
 The first Oathburn release: Heretic 2.1.0, plus the pull requests that were
 still open when Heretic was archived, under a new name.
