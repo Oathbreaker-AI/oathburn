@@ -1,13 +1,14 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2025-2026  Philipp Emanuel Weidmann <pew@worldwidemann.com> + contributors
+# Modified for Oathburn by Formacha LLC (Oathbreaker), 2026-11-28 onward. See NOTICE.
 
 import torch.nn.functional as F
 from pydantic import BaseModel, Field
 
-from heretic.config import DatasetSpecification, SingleDatasetSpecification
-from heretic.plugin import Context
-from heretic.scorer import Score, Scorer
-from heretic.utils import format_dataset_specification, print
+from oathburn.config import DatasetSpecification, SingleDatasetSpecification
+from oathburn.plugin import Context
+from oathburn.scorer import Score, Scorer
+from oathburn.utils import format_dataset_specification, print
 
 
 class Settings(BaseModel):

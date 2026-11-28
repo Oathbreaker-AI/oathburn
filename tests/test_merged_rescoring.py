@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2025-2026  Philipp Emanuel Weidmann <pew@worldwidemann.com> + contributors
+# Modified for Oathburn by Formacha LLC (Oathbreaker), 2026-11-28 onward. See NOTICE.
 
 import unittest
 from typing import Any, cast
@@ -7,13 +8,13 @@ from unittest import mock
 
 import optuna
 
-from heretic.config import Settings
-from heretic.evaluator import Evaluator
-from heretic.main import rescore_top_trials_on_merged_models
-from heretic.model import Model
-from heretic.modifier import Modifier
-from heretic.plugin import Context
-from heretic.scorer import Score
+from oathburn.config import Settings
+from oathburn.evaluator import Evaluator
+from oathburn.main import rescore_top_trials_on_merged_models
+from oathburn.model import Model
+from oathburn.modifier import Modifier
+from oathburn.plugin import Context
+from oathburn.scorer import Score
 
 # Matches the order in which the scorers are evaluated below.
 OBJECTIVE_NAMES = ["KL divergence", "Refusal rate"]
@@ -168,7 +169,7 @@ class RescoreTopTrialsOnMergedModelsTests(unittest.TestCase):
 
         # Settings parses CLI arguments on instantiation (cli_parse_args),
         # which would choke on pytest's own argv, so neutralize it here.
-        with mock.patch("sys.argv", ["heretic"]):
+        with mock.patch("sys.argv", ["oathburn"]):
             settings = Settings(
                 model="dummy-model", n_merged_score_trials=n_merged_score_trials
             )

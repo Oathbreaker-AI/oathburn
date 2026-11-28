@@ -11,7 +11,7 @@ batch_size = 2
 max_response_length = 10
 
 modifiers = [
-    { plugin = "heretic.modifiers.abliteration.Abliteration" },
+    { plugin = "oathburn.modifiers.abliteration.Abliteration" },
 ]
 
 n_trials = 2

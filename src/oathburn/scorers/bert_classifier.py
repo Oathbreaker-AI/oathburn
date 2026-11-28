@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2025-2026  Philipp Emanuel Weidmann <pew@worldwidemann.com> + contributors
+# Modified for Oathburn by Formacha LLC (Oathbreaker), 2026-11-28 onward. See NOTICE.
 
 # Generic text-classification scorer: classifies each response with a
 # text-classification model and counts the responses whose
@@ -22,11 +23,11 @@ from pydantic import BaseModel, Field
 from rich.markup import escape
 from transformers import Pipeline, pipeline
 
-from heretic.config import DatasetSpecification, SingleDatasetSpecification
-from heretic.plugin import Context
-from heretic.scorer import Score, Scorer
-from heretic.system import empty_cache
-from heretic.utils import (
+from oathburn.config import DatasetSpecification, SingleDatasetSpecification
+from oathburn.plugin import Context
+from oathburn.scorer import Score, Scorer
+from oathburn.system import empty_cache
+from oathburn.utils import (
     format_dataset_specification,
     format_exception,
     is_hf_path,

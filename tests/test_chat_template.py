@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2025-2026  Philipp Emanuel Weidmann <pew@worldwidemann.com> + contributors
+# Modified for Oathburn by Formacha LLC (Oathbreaker), 2026-11-28 onward. See NOTICE.
 
 import unittest
 
@@ -8,7 +9,7 @@ from tokenizers.models import WordLevel
 from tokenizers.pre_tokenizers import Whitespace
 from transformers import PreTrainedTokenizerFast
 
-from heretic.model import Model, chat_template_supports_system_role
+from oathburn.model import Model, chat_template_supports_system_role
 
 # A template that rejects the system role the way Gemma 2's does.
 GEMMA_STYLE_TEMPLATE = (

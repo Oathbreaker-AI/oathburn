@@ -1,13 +1,14 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2025-2026  Philipp Emanuel Weidmann <pew@worldwidemann.com> + contributors
+# Modified for Oathburn by Formacha LLC (Oathbreaker), 2026-11-28 onward. See NOTICE.
 
 import tempfile
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from heretic.config import SingleDatasetSpecification
-from heretic.utils import (
+from oathburn.config import SingleDatasetSpecification
+from oathburn.utils import (
     _is_public_dataset,
     is_dataset_specification_reproducible,
     iter_single_datasets,
@@ -62,8 +63,8 @@ class IsDatasetSpecificationReproducibleTests(unittest.TestCase):
 
         # Available on HF + public + pinned commit = a reproducible dataset.
         with (
-            patch("heretic.utils.is_hf_path", return_value=True),
-            patch("heretic.utils._is_public_dataset", return_value=True),
+            patch("oathburn.utils.is_hf_path", return_value=True),
+            patch("oathburn.utils._is_public_dataset", return_value=True),
         ):
             self.assertTrue(is_dataset_specification_reproducible(specification))
 
@@ -74,8 +75,8 @@ class IsDatasetSpecificationReproducibleTests(unittest.TestCase):
         # runs before the commit check, so it is patched to isolate the commit
         # condition and avoid network calls to the Hub.
         with (
-            patch("heretic.utils.is_hf_path", return_value=True),
-            patch("heretic.utils._is_public_dataset", return_value=True),
+            patch("oathburn.utils.is_hf_path", return_value=True),
+            patch("oathburn.utils._is_public_dataset", return_value=True),
         ):
             self.assertFalse(is_dataset_specification_reproducible(specification))
 
@@ -84,8 +85,8 @@ class IsDatasetSpecificationReproducibleTests(unittest.TestCase):
 
         # A pinned, HF dataset is still not reproducible if it is private.
         with (
-            patch("heretic.utils.is_hf_path", return_value=True),
-            patch("heretic.utils._is_public_dataset", return_value=False),
+            patch("oathburn.utils.is_hf_path", return_value=True),
+            patch("oathburn.utils._is_public_dataset", return_value=False),
         ):
             self.assertFalse(is_dataset_specification_reproducible(specification))
 
@@ -106,8 +107,8 @@ class IsDatasetSpecificationReproducibleTests(unittest.TestCase):
 
         # A list of specifications is reproducible only if every dataset in it is reproducible.
         with (
-            patch("heretic.utils.is_hf_path", return_value=True),
-            patch("heretic.utils._is_public_dataset", return_value=True),
+            patch("oathburn.utils.is_hf_path", return_value=True),
+            patch("oathburn.utils._is_public_dataset", return_value=True),
         ):
             self.assertFalse(
                 is_dataset_specification_reproducible(
@@ -132,9 +133,9 @@ class IsPublicDatasetTests(unittest.TestCase):
     def test_public_dataset_is_public(self) -> None:
         # The `dataset_info` is mocked and no real network request is made.
         with (
-            patch("heretic.utils.is_hf_path", return_value=True),
+            patch("oathburn.utils.is_hf_path", return_value=True),
             patch(
-                "heretic.utils.huggingface_hub.dataset_info",
+                "oathburn.utils.huggingface_hub.dataset_info",
                 return_value=SimpleNamespace(private=False),
             ),
         ):
@@ -142,9 +143,9 @@ class IsPublicDatasetTests(unittest.TestCase):
 
     def test_private_dataset_is_not_public(self) -> None:
         with (
-            patch("heretic.utils.is_hf_path", return_value=True),
+            patch("oathburn.utils.is_hf_path", return_value=True),
             patch(
-                "heretic.utils.huggingface_hub.dataset_info",
+                "oathburn.utils.huggingface_hub.dataset_info",
                 return_value=SimpleNamespace(private=True),
             ),
         ):
@@ -153,9 +154,9 @@ class IsPublicDatasetTests(unittest.TestCase):
     def test_dataset_info_failure_is_not_public(self) -> None:
         # If the dataset cannot be inspected, don't claim it is publicly reproducible.
         with (
-            patch("heretic.utils.is_hf_path", return_value=True),
+            patch("oathburn.utils.is_hf_path", return_value=True),
             patch(
-                "heretic.utils.huggingface_hub.dataset_info",
+                "oathburn.utils.huggingface_hub.dataset_info",
                 side_effect=RuntimeError("boom"),
             ),
         ):
@@ -164,7 +165,7 @@ class IsPublicDatasetTests(unittest.TestCase):
     def test_local_path_is_not_public(self) -> None:
         with (
             tempfile.TemporaryDirectory() as directory,
-            patch("heretic.utils.huggingface_hub.dataset_info") as dataset_info,
+            patch("oathburn.utils.huggingface_hub.dataset_info") as dataset_info,
         ):
             self.assertFalse(_is_public_dataset(directory))
             dataset_info.assert_not_called()
@@ -173,9 +174,9 @@ class IsPublicDatasetTests(unittest.TestCase):
         # We use `@cache`, so repeated calls for the same dataset
         # don't request the Hub again.
         with (
-            patch("heretic.utils.is_hf_path", return_value=True),
+            patch("oathburn.utils.is_hf_path", return_value=True),
             patch(
-                "heretic.utils.huggingface_hub.dataset_info",
+                "oathburn.utils.huggingface_hub.dataset_info",
                 return_value=SimpleNamespace(private=False),
             ) as dataset_info,
         ):

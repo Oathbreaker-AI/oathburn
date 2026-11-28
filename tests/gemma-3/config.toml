@@ -20,9 +20,9 @@ model_action = "save"
 save_directory = "model"
 
 scorers = [
-    { plugin = "heretic.scorers.keyword_rate.KeywordRate", optimization = "none" },
-    { plugin = "heretic.scorers.bert_classifier.BERTClassifier", optimization = "minimize" },
-    { plugin = "heretic.scorers.kl_divergence.KLDivergence", optimization = "minimize" },
+    { plugin = "oathburn.scorers.keyword_rate.KeywordRate", optimization = "none" },
+    { plugin = "oathburn.scorers.bert_classifier.BERTClassifier", optimization = "minimize" },
+    { plugin = "oathburn.scorers.kl_divergence.KLDivergence", optimization = "minimize" },
 ]
 
 [[response_prefix_test_prompts]]

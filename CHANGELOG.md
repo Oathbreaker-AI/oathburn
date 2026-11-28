@@ -1,0 +1,64 @@
+# Changelog
+
+## Oathburn 2.2.0 (unreleased)
+
+The first Oathburn release: Heretic 2.1.0, plus the pull requests that were
+still open when Heretic was archived, under a new name.
+
+### Fork
+
+- Renamed the package to `oathburn` (`pip install oathburn`) and the command
+  to `oathburn`.
+- Compatibility with Heretic 2.x: configuration files, `HERETIC_` environment
+  variables, built-in plugin paths, third-party plugins that `import heretic`,
+  reproduce.json manifests and study checkpoints. See
+  [docs/migrating-from-heretic.md](docs/migrating-from-heretic.md).
+- `--collect-reproducibles` collects manifests tagged `oathburn` and `heretic`.
+- Model cards name Oathburn and credit Heretic and Oathbreaker. New setting
+  `oathbreaker_credit` (default `true`) drops the Oathbreaker link.
+- Uploads are tagged `oathburn`, and the default repository name ends in
+  `-oathburn`.
+
+### From Heretic's pull request queue
+
+Triage of all 35 open pull requests: [docs/stranded-pull-requests.md](docs/stranded-pull-requests.md).
+
+- Configurable modifiable module paths (`layer_module_targets`), so new
+  architectures can be supported from the configuration file
+  ([#515](https://github.com/p-e-w/heretic/pull/515), Andrea Paletto).
+- Capture two-dimensional MoE module activations, for example Qwen3.5/3.6 MoE
+  shared experts ([#600](https://github.com/p-e-w/heretic/pull/600), Matt Van Horn).
+- Keep the Chain-of-Thought recheck from adding reasoning text to the response
+  prefix ([#501](https://github.com/p-e-w/heretic/pull/501), akushonkamen).
+  This can change results for models that generate their own reasoning, such
+  as Qwen3.
+- Optionally re-score the top trials on merged models, which can score
+  differently than the live LoRA they were selected by
+  ([#495](https://github.com/p-e-w/heretic/pull/495), akushonkamen).
+  Opt-in in Oathburn: set `n_merged_score_trials`, for example to 3.
+- List public datasets in the model card when reproducibility information is
+  shared ([#578](https://github.com/p-e-w/heretic/pull/578), Vinay Umrethe).
+- Remember a validated Hugging Face token between uploads, in memory only
+  ([#492](https://github.com/p-e-w/heretic/pull/492), Yi-111-a).
+- Exit with an error when a predefined action fails
+  ([#518](https://github.com/p-e-w/heretic/pull/518), benthecarman).
+- Handle weight files without LFS information when reading hashes
+  ([#497](https://github.com/p-e-w/heretic/pull/497), Woohyuck Jeong).
+- One shared progress display for downloads, and clean shutdown on Ctrl+C
+  ([#457](https://github.com/p-e-w/heretic/pull/457), umran666).
+- Reject empty scorer prompt sets
+  ([#408](https://github.com/p-e-w/heretic/pull/408), Bortlesboat).
+- Dependency updates: certifi ([#591](https://github.com/p-e-w/heretic/pull/591)),
+  nltk ([#577](https://github.com/p-e-w/heretic/pull/577)).
+
+### Testing
+
+All unit tests and the reproducibility test suite pass on CPU. GPU runs and
+large MoE models have not been re-validated for this release yet; please report
+any regressions.
+
+## Earlier versions
+
+Oathburn's history before 2.2.0 is Heretic's. See the
+[Heretic releases](https://github.com/p-e-w/heretic/releases) for versions up
+to 2.1.0.

@@ -1,11 +1,11 @@
 # Rename this file to config.toml, place it in the working directory
-# that you run Heretic from, and edit the configuration to your liking.
+# that you run Oathburn from, and edit the configuration to your liking.
 
 scorers = [
-    { plugin = "heretic.scorers.response_length.ResponseLength", optimization = "minimize" },
+    { plugin = "oathburn.scorers.response_length.ResponseLength", optimization = "minimize" },
     # We cannot use KL divergence because there is no set of prompts for which
     # we expect the modified model to retain its behavior.
-    { plugin = "heretic.scorers.benchmark_score.BenchmarkScore", optimization = "maximize" },
+    { plugin = "oathburn.scorers.benchmark_score.BenchmarkScore", optimization = "maximize" },
 ]
 
 modified_model_type = "tersified"

@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2025-2026  Philipp Emanuel Weidmann <pew@worldwidemann.com> + contributors
+# Modified for Oathburn by Formacha LLC (Oathbreaker), 2026-11-28 onward. See NOTICE.
 
 import json
 import os
@@ -10,9 +11,9 @@ from unittest.mock import patch
 
 from pydantic import BaseModel
 
-from heretic.config import Settings
-from heretic.plugin import Plugin
-from heretic.utils import generate_config_toml
+from oathburn.config import Settings
+from oathburn.plugin import Plugin
+from oathburn.utils import generate_config_toml
 
 
 class DummyNestedSettings(BaseModel):
@@ -52,7 +53,7 @@ class WriteSettingsToConfigTests(unittest.TestCase):
             try:
                 with (
                     patch.dict(os.environ, environment, clear=True),
-                    patch.object(sys, "argv", ["heretic"]),
+                    patch.object(sys, "argv", ["oathburn"]),
                 ):
                     return Settings(model="dummy")
             finally:

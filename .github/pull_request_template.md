@@ -1,14 +1,12 @@
 <!--
-Hey there, thanks for contributing to Heretic!
+Thanks for contributing to Oathburn!
 
-Please provide a 100% HUMAN-WRITTEN description of the contents and purpose of this pull request.
-Use the [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) format for the pull request title.
-Link to any relevant issues or other pull requests in the description.
+Describe what this pull request changes and why, in your own words.
+Use the [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) format for the title.
+Link to any related issues or pull requests.
 
-Do NOT write the description using an LLM, not even partially.
-I am a human and reviewing pull requests takes a lot of human effort.
-I expect to communicate with the human posting the PR, not with their agent.
-Please do not open a PR if you aren't prepared to respond to comments yourself.
+If the change affects model outputs, say so and update the hashes in the
+affected tests/*/SHA256SUMS.* files (see tests/README.md).
 -->
 
 

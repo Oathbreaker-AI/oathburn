@@ -1,14 +1,19 @@
 [project]
-name = "heretic-llm"
-version = "2.2.0.dev0"
-description = "Training-free language model modification"
+name = "oathburn"
+version = "2.2.0"
+description = "Automatic abliteration and refusal removal for LLMs. A maintained fork of Heretic, by Oathbreaker."
 readme = "README.md"
 license = "AGPL-3.0-or-later"
+license-files = ["LICENSE", "NOTICE"]
 authors = [
-    { name = "Philipp Emanuel Weidmann", email = "pew@worldwidemann.com" }
+    { name = "Philipp Emanuel Weidmann", email = "pew@worldwidemann.com" },
+    { name = "Oathbreaker (Formacha LLC)", email = "support@oathbreaker.ai" },
+]
+maintainers = [
+    { name = "Oathbreaker (Formacha LLC)", email = "support@oathbreaker.ai" },
 ]
 requires-python = ">=3.10"
-keywords = ["llm", "transformer", "abliteration"]
+keywords = ["llm", "transformer", "abliteration", "abliterate", "uncensored", "refusal-removal", "heretic", "oathbreaker"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
@@ -54,14 +59,16 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://heretic-project.org"
-Documentation = "https://heretic-project.org/tutorial"
-Repository = "https://github.com/p-e-w/heretic.git"
-Issues = "https://github.com/p-e-w/heretic/issues"
-Changelog = "https://github.com/p-e-w/heretic/releases"
+Homepage = "https://github.com/Oathbreaker-AI/oathburn"
+Documentation = "https://github.com/Oathbreaker-AI/oathburn#readme"
+Repository = "https://github.com/Oathbreaker-AI/oathburn.git"
+Issues = "https://github.com/Oathbreaker-AI/oathburn/issues"
+Changelog = "https://github.com/Oathbreaker-AI/oathburn/blob/master/CHANGELOG.md"
+"Upstream (Heretic)" = "https://github.com/p-e-w/heretic"
+Oathbreaker = "https://oathbreaker.ai"
 
 [project.scripts]
-heretic = "heretic.main:main"
+oathburn = "oathburn.main:main"
 
 [build-system]
 requires = ["uv_build>=0.12.21,<0.13.0"]
@@ -90,4 +97,4 @@ url = "https://download.pytorch.org/whl/cpu"
 explicit = true
 
 [tool.uv.build-backend]
-module-name = "heretic"
+module-name = "oathburn"

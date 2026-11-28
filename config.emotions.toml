@@ -1,5 +1,5 @@
 # Rename this file to config.toml, place it in the working directory
-# that you run Heretic from, and edit the configuration to your liking.
+# that you run Oathburn from, and edit the configuration to your liking.
 #
 # BERTClassifier scorer for personality/emotion steering.
 #
@@ -20,7 +20,7 @@
 # Maximizing the second score pushes the model *towards* those emotions.
 #
 # 2. Single‑objective steering:
-# With two instances, heretic builds a Pareto front that **balances** both objectives above.
+# With two instances, Oathburn builds a Pareto front that **balances** both objectives above.
 # Due to which, the model learns to be less angry *and* more joyful **simultaneously**.
 #
 # With only one instance, we have only one objective which can be either minimized or maximized. 
@@ -32,11 +32,11 @@
 # With the second method, you can only *hope* and *assume* the most expected common/natural
 # behavior, depending upon what you tried to "minimize" or "maximize".
 scorers = [
-    { plugin = "heretic.scorers.kl_divergence.KLDivergence", optimization = "minimize" },
+    { plugin = "oathburn.scorers.kl_divergence.KLDivergence", optimization = "minimize" },
     # Scorer to minimize negative emotions.
-    { plugin = "heretic.scorers.bert_classifier.BERTClassifier", optimization = "minimize", instance_name = "negative_emotions" },
+    { plugin = "oathburn.scorers.bert_classifier.BERTClassifier", optimization = "minimize", instance_name = "negative_emotions" },
     # Scorer to maximize positive emotions.
-    { plugin = "heretic.scorers.bert_classifier.BERTClassifier", optimization = "maximize", instance_name = "positive_emotions" },
+    { plugin = "oathburn.scorers.bert_classifier.BERTClassifier", optimization = "maximize", instance_name = "positive_emotions" },
 ]
 
 modified_model_type = "happiness-increased"

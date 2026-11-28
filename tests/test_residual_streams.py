@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2025-2026  Philipp Emanuel Weidmann <pew@worldwidemann.com> + contributors
+# Modified for Oathburn by Formacha LLC (Oathbreaker), 2026-11-28 onward. See NOTICE.
 
 import unittest
 from types import SimpleNamespace
@@ -8,7 +9,7 @@ from typing import cast
 import torch
 from torch import FloatTensor
 
-from heretic.model import _collapse_flattened_residual_streams
+from oathburn.model import _collapse_flattened_residual_streams
 
 
 class FlattenedResidualStreamTests(unittest.TestCase):

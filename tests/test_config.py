@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2025-2026  Philipp Emanuel Weidmann <pew@worldwidemann.com> + contributors
+# Modified for Oathburn by Formacha LLC (Oathbreaker), 2026-11-28 onward. See NOTICE.
 
 import os
 import sys
@@ -10,13 +11,13 @@ from unittest.mock import patch
 
 from pydantic import ValidationError
 
-from heretic.config import ScorerConfig, Settings
+from oathburn.config import ScorerConfig, Settings
 
 
 class ScorerConfigTests(unittest.TestCase):
     def test_accepts_slug_like_instance_name(self) -> None:
         config = ScorerConfig(
-            plugin="heretic.scorers.keyword_rate.KeywordRate",
+            plugin="oathburn.scorers.keyword_rate.KeywordRate",
             optimization="minimize",
             instance_name="small-1",
         )
@@ -26,7 +27,7 @@ class ScorerConfigTests(unittest.TestCase):
     def test_rejects_empty_instance_name(self) -> None:
         with self.assertRaises(ValidationError):
             ScorerConfig(
-                plugin="heretic.scorers.keyword_rate.KeywordRate",
+                plugin="oathburn.scorers.keyword_rate.KeywordRate",
                 optimization="minimize",
                 instance_name=" \t",
             )
@@ -38,7 +39,7 @@ class ScorerConfigTests(unittest.TestCase):
                     ValidationError, "whitespace is not allowed"
                 ):
                     ScorerConfig(
-                        plugin="heretic.scorers.keyword_rate.KeywordRate",
+                        plugin="oathburn.scorers.keyword_rate.KeywordRate",
                         optimization="minimize",
                         instance_name=instance_name,
                     )
@@ -46,7 +47,7 @@ class ScorerConfigTests(unittest.TestCase):
     def test_rejects_dot_in_instance_name(self) -> None:
         with self.assertRaisesRegex(ValidationError, "'\\.' is not allowed"):
             ScorerConfig(
-                plugin="heretic.scorers.keyword_rate.KeywordRate",
+                plugin="oathburn.scorers.keyword_rate.KeywordRate",
                 optimization="minimize",
                 instance_name="small.name",
             )
@@ -54,7 +55,7 @@ class ScorerConfigTests(unittest.TestCase):
 
 class ModelValidateInitOnlyTests(unittest.TestCase):
     def validate(
-        self, values: dict, config_toml: str, argv: tuple[str, ...] = ("heretic",)
+        self, values: dict, config_toml: str, argv: tuple[str, ...] = ("oathburn",)
     ) -> Settings:
         with tempfile.TemporaryDirectory() as directory:
             Path(directory, "config.toml").write_text(config_toml)
@@ -76,7 +77,7 @@ class ModelValidateInitOnlyTests(unittest.TestCase):
             },
             'save_directory = "toml"\n'
             "[modifier.Abliteration]\nwinsorization_quantile = 0.5\n",
-            ("heretic", "--save-directory", "current"),
+            ("oathburn", "--save-directory", "current"),
         )
 
         self.assertEqual(
@@ -106,7 +107,7 @@ class ModelValidateInitOnlyTests(unittest.TestCase):
             settings = self.validate(
                 values,
                 "n_trials = 7\n",
-                ("heretic", "--n-startup-trials", "3"),
+                ("oathburn", "--n-startup-trials", "3"),
             )
 
         for name, value in values.items():
@@ -117,7 +118,7 @@ class ModelValidateInitOnlyTests(unittest.TestCase):
             settings = self.validate(
                 {"model": "model"},
                 "n_trials = 7\n",
-                ("heretic", "--n-startup-trials", "3"),
+                ("oathburn", "--n-startup-trials", "3"),
             )
 
         for name in ["n_trials", "max_response_length", "n_startup_trials"]:
@@ -155,7 +156,7 @@ class ConfigFileSelectionTests(unittest.TestCase):
             try:
                 with (
                     patch.dict(os.environ, environment, clear=True),
-                    patch("sys.argv", ["heretic"]),
+                    patch("sys.argv", ["oathburn"]),
                 ):
                     return Settings(model="dummy")
             finally:
@@ -188,7 +189,7 @@ class ConfigFileSelectionTests(unittest.TestCase):
 
 class SettingsUploadTagsTests(unittest.TestCase):
     def test_default_upload_tags(self) -> None:
-        with patch("sys.argv", ["heretic"]):
+        with patch("sys.argv", ["oathburn"]):
             settings = Settings(model="dummy")
             self.assertEqual(
                 settings.upload_tags,
@@ -196,17 +197,17 @@ class SettingsUploadTagsTests(unittest.TestCase):
             )
 
     def test_custom_upload_tags_override(self) -> None:
-        with patch("sys.argv", ["heretic"]):
+        with patch("sys.argv", ["oathburn"]):
             settings = Settings(model="dummy", upload_tags=["custom-tag", "experiment"])
             self.assertEqual(settings.upload_tags, ["custom-tag", "experiment"])
 
     def test_empty_upload_tags(self) -> None:
-        with patch("sys.argv", ["heretic"]):
+        with patch("sys.argv", ["oathburn"]):
             settings = Settings(model="dummy", upload_tags=[])
             self.assertEqual(settings.upload_tags, [])
 
     def test_upload_tags_from_cli(self) -> None:
-        with patch("sys.argv", ["heretic", "--upload-tags", '["cli-tag", "test"]']):
+        with patch("sys.argv", ["oathburn", "--upload-tags", '["cli-tag", "test"]']):
             settings = Settings(model="dummy")
             self.assertEqual(settings.upload_tags, ["cli-tag", "test"])
 

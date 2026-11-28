@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2025-2026  Philipp Emanuel Weidmann <pew@worldwidemann.com> + contributors
+# Modified for Oathburn by Formacha LLC (Oathbreaker), 2026-11-28 onward. See NOTICE.
 
 import importlib
 import importlib.util
@@ -22,6 +23,7 @@ from typing import (
 from pydantic import BaseModel
 from torch import Tensor
 
+from .compat import PACKAGE, install_legacy_import_alias, normalize_plugin_name
 from .config import DatasetSpecification, SingleDatasetSpecification
 from .config import Settings as HereticSettings
 from .model import Model
@@ -54,13 +56,14 @@ def get_plugin_namespace(
 
 def is_builtin_plugin(name: str) -> bool:
     """
-    Whether the plugin name refers to a plugin that ships with Heretic.
+    Whether the plugin name refers to a plugin that ships with Oathburn.
+    Built-in plugin paths from Heretic (`heretic.*`) count as built-in too.
 
     Only built-in plugins can be resolved when reproducing a model, so external
     plugins (file paths or third-party import paths) disable the reproducibility
     offer during upload.
     """
-    return name.startswith("heretic.")
+    return normalize_plugin_name(name).startswith(f"{PACKAGE}.")
 
 
 def load_plugin(
@@ -77,6 +80,14 @@ def load_plugin(
       from that file.
     - `fully.qualified.module.MyPluginClass`: import the module and load the class.
     """
+
+    # Configurations and manifests written for Heretic refer to built-in
+    # plugins as `heretic.*`.
+    name = normalize_plugin_name(name)
+
+    # Third-party plugins written for Heretic import `heretic...` modules.
+    if not is_builtin_plugin(name):
+        install_legacy_import_alias()
 
     def validate_class(module: ModuleType, class_name: str) -> type[Any]:
         """
@@ -114,7 +125,7 @@ def load_plugin(
         # We're writing directly to the sys.modules dict,
         # so the typical restrictions on module names
         # (no dots, slashes, etc.) don't apply.
-        module_name = f"heretic_plugin_{plugin_path}"
+        module_name = f"oathburn_plugin_{plugin_path}"
 
         # Reuse already-loaded modules to avoid re-executing the plugin on repeated loads.
         module = sys.modules.get(module_name)
@@ -137,7 +148,7 @@ def load_plugin(
                 raise
 
         plugin_cls = validate_class(module, class_name)
-    # Fully-qualified import path, e.g "heretic.scorers.keyword_rate.KeywordRate".
+    # Fully-qualified import path, e.g "oathburn.scorers.keyword_rate.KeywordRate".
     else:
         if "." not in name:
             raise ValueError(
@@ -159,7 +170,7 @@ def load_plugin(
 class Context:
     """
     Runtime context passed to plugins.
-    Acts as a quasi-API for plugins to access Heretic functionality.
+    Acts as a quasi-API for plugins to access Oathburn functionality.
     """
 
     def __init__(self, settings: HereticSettings, model: Model) -> None:
@@ -198,11 +209,11 @@ class Context:
 
 class Plugin:
     """
-    Base class for Heretic plugins.
+    Base class for Oathburn plugins.
 
     Plugins may define:
     - `settings: <BaseModelSubclass>` type annotation (recommended)
-      Heretic will validate the corresponding config table against it and pass
+      Oathburn will validate the corresponding config table against it and pass
       an instance as `settings`.
     """
 

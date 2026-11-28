@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2025-2026  Philipp Emanuel Weidmann <pew@worldwidemann.com> + contributors
+# Modified for Oathburn by Formacha LLC (Oathbreaker), 2026-11-28 onward. See NOTICE.
 
 from collections.abc import Callable, Iterator
 from contextlib import suppress
@@ -58,7 +59,7 @@ def check_model_resident(model: PreTrainedModel | PeftModel) -> None:
     raise Exception(
         "The model does not fit into the available device memory: "
         f"{len(offloaded)} weights (such as {', '.join(offloaded[:3])}) had to "
-        "be offloaded to CPU or disk. Heretic cannot process offloaded models "
+        "be offloaded to CPU or disk. Oathburn cannot process offloaded models "
         "because it requires direct, persistent access to all weights, whereas "
         "offloaded weights only exist temporarily during forward passes.\n"
         "Possible remedies:\n"
@@ -126,7 +127,7 @@ def _select_final_token_activations(
 
 # Some chat templates (e.g. gpt-oss) insert the current date into the prompt,
 # which makes the residuals, and therefore the modified model, depend on the day
-# Heretic is run. Rendering templates with a fixed date keeps results reproducible.
+# Oathburn is run. Rendering templates with a fixed date keeps results reproducible.
 def strftime_fixed_date(format: str) -> str:
     return datetime(2026, 1, 1, tzinfo=timezone.utc).strftime(format)
 

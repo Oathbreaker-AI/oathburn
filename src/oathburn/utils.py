@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2025-2026  Philipp Emanuel Weidmann <pew@worldwidemann.com> + contributors
+# Modified for Oathburn by Formacha LLC (Oathbreaker), 2026-11-28 onward. See NOTICE.
 
 from __future__ import annotations
 
@@ -32,11 +33,12 @@ from psutil import Process
 from questionary import Question
 from rich.console import Console
 
+from .compat import DISTRIBUTION, PACKAGE
 from .config import DatasetSpecification, Settings, SingleDatasetSpecification
 from .system import (
     get_accelerator_info_dict,
     get_cpu_info_dict,
-    get_heretic_version_info,
+    get_oathburn_version_info,
     get_python_env_info_dict,
     get_requirements_dict,
     is_xpu_available,
@@ -382,9 +384,19 @@ def get_readme_intro(
     else:
         reproducibility_instructions = ""
 
+    if settings.oathbreaker_credit:
+        tool_credit = (
+            ", a maintained fork of [Heretic](https://github.com/p-e-w/heretic) "
+            "by [Oathbreaker](https://oathbreaker.ai)"
+        )
+    else:
+        tool_credit = ", a fork of [Heretic](https://github.com/p-e-w/heretic)"
+
     return f"""# This is a {settings.modified_model_type} version of {
         model_link
-    }, made using [Heretic](https://heretic-project.org) v{version("heretic-llm")}
+    }, made using [Oathburn](https://github.com/Oathbreaker-AI/oathburn) v{
+        version(DISTRIBUTION)
+    }{tool_credit}
 {reproducibility_instructions}
 ## {modifier.modifier_name} parameters
 
@@ -535,7 +547,7 @@ def generate_reproduce_readme(
         system_report = ""
         system_instructions = ""
 
-    version_info = get_heretic_version_info()
+    version_info = get_oathburn_version_info()
     origin_warning = ""
     if not version_info.is_standard_pypi:
         if version_info.origin and version_info.origin.startswith("Git"):
@@ -544,16 +556,16 @@ def generate_reproduce_readme(
 > [!IMPORTANT]
 > **Git installation**
 >
-> This system installed Heretic from a Git repository: {repo_info}
+> This system installed Oathburn from a Git repository: {repo_info}
 >
-> To reproduce the model, you must install Heretic from this exact repository and commit.
+> To reproduce the model, you must install Oathburn from this exact repository and commit.
 """
         elif version_info.origin == "Local":
             origin_warning = """
 > [!WARNING]
 > **Local code**
 >
-> This system installed Heretic from a local directory or wheel. Uncommitted or experimental code may have been executed.
+> This system installed Oathburn from a local directory or wheel. Uncommitted or experimental code may have been executed.
 >
 > Reproducibility *cannot* be guaranteed in this environment.
 """
@@ -562,7 +574,7 @@ def generate_reproduce_readme(
 > [!WARNING]
 > **Non-standard installation**
 >
-> This system installed Heretic from an unknown non-standard source.
+> This system installed Oathburn from an unknown non-standard source.
 >
 > Reproducibility *cannot* be guaranteed in this environment.
 """
@@ -610,7 +622,7 @@ def generate_reproduce_readme(
 
     return f"""# Reproduction guide
 
-This directory contains the necessary information and assets to reproduce the results obtained during this Heretic run.{heterogeneous_warning}{origin_warning}
+This directory contains the necessary information and assets to reproduce the results obtained during this Oathburn run.{heterogeneous_warning}{origin_warning}
 
 ## Models
 
@@ -627,7 +639,7 @@ This directory contains the necessary information and assets to reproduce the re
 
 {system_report}## Environment
 
-- **Heretic:** v{version_info.version}{f" (Origin: {version_info.origin})" if version_info.origin else ""}
+- **Oathburn:** v{version_info.version}{f" (Origin: {version_info.origin})" if version_info.origin else ""}
 - **PyTorch:** {pytorch_version}
 - **Other dependencies:** See [`requirements.txt`](requirements.txt).
 
@@ -643,19 +655,19 @@ This directory contains the necessary information and assets to reproduce the re
 
 > [!TIP]
 > You can automate this process, including all verification steps, by downloading the `reproduce.json` file and running
-> `heretic --reproduce reproduce.json`.
+> `oathburn --reproduce reproduce.json`.
 
-{system_instructions}1. Install the exact version of Heretic indicated in the **Environment** section above, from its original source.
+{system_instructions}1. Install the exact version of Oathburn indicated in the **Environment** section above, from its original source.
 1. Install the packages listed in `requirements.txt`: `pip install -r requirements.txt`
 1. Install the correct version of PyTorch: `{pytorch_install_command}`
 1. Place the provided `config.toml` in your working directory.
-1. Run Heretic without any additional arguments: `heretic`
+1. Run Oathburn without any additional arguments: `oathburn`
 1. Wait for the run to finish, then select trial **{trial.user_attrs["index"]}** and export the model.
 1. Verify that the weight files have been exactly reproduced by comparing their SHA-256 hashes against those in `SHA256SUMS.txt`:
    `sha256sum -c SHA256SUMS.txt` (or look at the hashes online if you uploaded to Hugging Face)
 
 > [!TIP]
-> To use the included Optuna study journal `{checkpoint_filename}`, place it in the checkpoints directory (usually `checkpoints/`) before running Heretic.
+> To use the included Optuna study journal `{checkpoint_filename}`, place it in the checkpoints directory (usually `checkpoints/`) before running Oathburn.
 >
 > This allows you to export other models from the Pareto front, or to run additional trials without having to re-run the stored trials.
 """
@@ -670,7 +682,7 @@ def generate_reproduce_json(
 ) -> str:
     """Generates the contents of a reproduce.json file for the reproduce/ folder."""
 
-    version_info = get_heretic_version_info()
+    version_info = get_oathburn_version_info()
 
     data = {
         # Version 4: plugin-based schema with generic parameters and scores.
@@ -678,7 +690,7 @@ def generate_reproduce_json(
         "timestamp": timestamp,
         "system": None,  # Defined here to preserve insertion order.
         "environment": {
-            "heretic": {
+            PACKAGE: {
                 "version": version_info.version,
                 "is_standard_pypi": version_info.is_standard_pypi,
                 "metadata": version_info.metadata,

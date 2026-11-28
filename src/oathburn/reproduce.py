@@ -1,10 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2025-2026  Philipp Emanuel Weidmann <pew@worldwidemann.com> + contributors
+# Modified for Oathburn by Formacha LLC (Oathbreaker), 2026-11-28 onward. See NOTICE.
 
 import json
 import platform
 import random
 import shutil
+from collections.abc import Iterator
 from dataclasses import asdict
 from enum import IntEnum
 from pathlib import Path
@@ -14,7 +16,7 @@ from urllib.request import urlopen
 import cpuinfo
 import questionary
 import torch
-from huggingface_hub import HfApi, hf_hub_download
+from huggingface_hub import HfApi, ModelInfo, hf_hub_download
 from huggingface_hub.utils import (
     GatedRepoError,
     disable_progress_bars,
@@ -23,10 +25,11 @@ from huggingface_hub.utils import (
 from questionary import Choice, Style
 from rich.table import Table
 
+from .compat import DISTRIBUTION, LEGACY_DISTRIBUTION, LEGACY_PACKAGE, PACKAGE
 from .config import Settings
 from .system import (
     get_accelerator_info_dict,
-    get_heretic_version_info,
+    get_oathburn_version_info,
     get_requirements_dict,
 )
 from .utils import ask_if_unset, print
@@ -40,11 +43,22 @@ def collect_reproducibles(path: str):
 
     api = HfApi()
 
-    models = api.list_models(
-        filter=["heretic", "reproducible"],
-        sort="created_at",
-        expand=["gated", "tags"],
-    )
+    def list_reproducible_models() -> Iterator[ModelInfo]:
+        # Models made with Oathburn, then models made with Heretic, which
+        # Oathburn can reproduce as well. A repository with both tags is
+        # visited once.
+        seen: set[str] = set()
+        for tag in [PACKAGE, LEGACY_PACKAGE]:
+            for model in api.list_models(
+                filter=[tag, "reproducible"],
+                sort="created_at",
+                expand=["gated", "tags"],
+            ):
+                if model.id not in seen:
+                    seen.add(model.id)
+                    yield model
+
+    models = list_reproducible_models()
 
     found = 0
     downloaded = 0
@@ -148,12 +162,21 @@ class MismatchSeverity(IntEnum):
                 raise ValueError(f"unknown MismatchSeverity value: {self}")
 
 
+def get_manifest_tool(
+    reproduction_information: dict[str, Any],
+) -> tuple[str, dict[str, Any]]:
+    """
+    Returns the distribution name and version information of the tool that
+    produced a reproduce.json file: Oathburn, or Heretic before the fork.
+    """
+    environment = reproduction_information["environment"]
+    if PACKAGE in environment:
+        return DISTRIBUTION, environment[PACKAGE]
+    return LEGACY_DISTRIBUTION, environment[LEGACY_PACKAGE]
+
+
 def get_package_mismatch_severity(package_name: str) -> MismatchSeverity:
     if package_name in [
-        "heretic-llm",
-    ]:
-        return MismatchSeverity.CRITICAL
-    elif package_name in [
         "torch",
         "transformers",
     ]:
@@ -287,20 +310,40 @@ def check_environment(
         print(
             "[yellow]The provided JSON file does not contain system information. "
             "Some system parameters can affect reproducibility, but due to the lack of system information, "
-            "Heretic is unable to verify that those parameters match the original environment. "
+            "Oathburn is unable to verify that those parameters match the original environment. "
             "Reproduction may or may not produce a byte-for-byte identical model.[/]"
         )
 
-    requirements = get_requirements_dict()
-    requirements["heretic-llm"] = format_version_information(
-        asdict(get_heretic_version_info())
+    original_tool, original_tool_information = get_manifest_tool(
+        reproduction_information
     )
-    requirements["torch"] = torch.__version__
 
-    original_requirements = reproduction_information["environment"]["requirements"]
-    original_requirements["heretic-llm"] = format_version_information(
-        reproduction_information["environment"]["heretic"]
+    requirements = get_requirements_dict()
+    original_requirements = dict(
+        reproduction_information["environment"]["requirements"]
     )
+
+    # The tool that produced the model is compared in a single row, because
+    # files produced by Heretic list it under a different distribution name.
+    for package_name in [DISTRIBUTION, LEGACY_DISTRIBUTION]:
+        requirements.pop(package_name, None)
+        original_requirements.pop(package_name, None)
+
+    verify(
+        package_mismatches,
+        "Abliteration tool",
+        f"{DISTRIBUTION} "
+        + format_version_information(asdict(get_oathburn_version_info())),
+        f"{original_tool} " + format_version_information(original_tool_information),
+        # Different Oathburn versions are a critical mismatch, as different Heretic
+        # versions were. Oathburn started as Heretic 2.1.0 plus fixes, so Heretic
+        # models usually reproduce closely, but not necessarily byte for byte.
+        MismatchSeverity.CRITICAL
+        if original_tool == DISTRIBUTION
+        else MismatchSeverity.HIGH,
+    )
+
+    requirements["torch"] = torch.__version__
     original_requirements["torch"] = reproduction_information["environment"][
         "pytorch_version"
     ]

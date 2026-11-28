@@ -1,5 +1,9 @@
 # Migrating from Heretic 1.x to Heretic 2.x
 
+> [!NOTE]
+> This guide comes from Heretic. Oathburn 2.2.0 reads Heretic 2.x configurations,
+> so after these changes, see [migrating-from-heretic.md](migrating-from-heretic.md).
+
 Heretic 2.x is not backwards compatible with Heretic 1.x configurations.
 
 If you have existing configuration files written to work with a Heretic 1.x release,

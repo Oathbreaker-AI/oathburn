@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2025-2026  Philipp Emanuel Weidmann <pew@worldwidemann.com> + contributors
+# Modified for Oathburn by Formacha LLC (Oathbreaker), 2026-11-28 onward. See NOTICE.
 
 import lm_eval
 from lm_eval.models.huggingface import HFLM
 from pydantic import BaseModel, Field, NonNegativeInt
 
-from heretic.scorer import Context, Score, Scorer
+from oathburn.scorer import Context, Score, Scorer
 
 
 class Settings(BaseModel):

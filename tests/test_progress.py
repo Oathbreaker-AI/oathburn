@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2025-2026  Philipp Emanuel Weidmann <pew@worldwidemann.com> + contributors
+# Modified for Oathburn by Formacha LLC (Oathbreaker), 2026-11-28 onward. See NOTICE.
 
 import subprocess
 import sys
@@ -10,7 +11,7 @@ from unittest.mock import patch
 from rich.console import Console
 from rich.progress import BarColumn
 
-from heretic import progress
+from oathburn import progress
 
 
 class ProgressRenderingTests(unittest.TestCase):
@@ -165,7 +166,7 @@ class ProgressRenderingTests(unittest.TestCase):
 
     def test_hugging_face_imports_the_shim_in_a_clean_process(self) -> None:
         code = """
-from heretic.progress import TqdmShim, patch_tqdm
+from oathburn.progress import TqdmShim, patch_tqdm
 patch_tqdm()
 import tqdm
 import tqdm.auto

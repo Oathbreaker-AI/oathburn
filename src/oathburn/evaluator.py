@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2025-2026  Philipp Emanuel Weidmann <pew@worldwidemann.com> + contributors
+# Modified for Oathburn by Formacha LLC (Oathbreaker), 2026-11-28 onward. See NOTICE.
 
 from dataclasses import dataclass
 from typing import Any
@@ -132,7 +133,7 @@ class Evaluator:
     def all_scorers_builtin(self) -> bool:
         """
         Returns True if all scorers are built-in,
-        i.e included in Heretic by default.
+        i.e included in Oathburn by default.
         """
         return all(
             is_builtin_plugin(entry.config.plugin) for entry in self._scorer_entries

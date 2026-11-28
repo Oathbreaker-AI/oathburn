@@ -10,8 +10,8 @@ from pydantic import ValidationError
 from torch import nn
 from transformers import PretrainedConfig, PreTrainedModel
 
-from heretic.config import Settings
-from heretic.model import Model
+from oathburn.config import Settings
+from oathburn.model import Model
 
 
 class CustomLayer(nn.Module):
@@ -78,7 +78,7 @@ def make_peft_model(targets):
 class LayerModuleTargetsTest(unittest.TestCase):
     def setUp(self) -> None:
         # Settings parses CLI arguments by default; isolate it from unittest flags.
-        argv_patch = patch("sys.argv", ["heretic"])
+        argv_patch = patch("sys.argv", ["oathburn"])
         argv_patch.start()
         self.addCleanup(argv_patch.stop)
 

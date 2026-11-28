@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2025-2026  Philipp Emanuel Weidmann <pew@worldwidemann.com> + contributors
+# Modified for Oathburn by Formacha LLC (Oathbreaker), 2026-11-28 onward. See NOTICE.
 
 import io
 import unittest
@@ -9,10 +10,10 @@ from unittest.mock import patch
 from pydantic import ValidationError
 from rich.console import Console
 
-from heretic.config import Settings as HereticSettings
-from heretic.scorer import Context
-from heretic.scorers.keyword_rate import KeywordRate, Settings
-from heretic.utils import Prompt
+from oathburn.config import Settings as HereticSettings
+from oathburn.scorer import Context
+from oathburn.scorers.keyword_rate import KeywordRate, Settings
+from oathburn.utils import Prompt
 
 
 class FakeContext:
@@ -58,7 +59,7 @@ class KeywordRateTests(unittest.TestCase):
         output = io.StringIO()
         console = Console(file=output, highlight=False, width=200)
 
-        with patch("heretic.scorers.keyword_rate.print", console.print):
+        with patch("oathburn.scorers.keyword_rate.print", console.print):
             score = scorer.get_score(cast(Context, ctx))
 
         self.assertEqual(score.md_display, "0/2")

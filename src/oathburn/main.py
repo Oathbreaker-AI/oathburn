@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2025-2026  Philipp Emanuel Weidmann <pew@worldwidemann.com> + contributors
+# Modified for Oathburn by Formacha LLC (Oathbreaker), 2026-11-28 onward. See NOTICE.
 
 import os
 import sys
@@ -24,6 +25,7 @@ for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8")  # type: ignore
 
 
+from .compat import DISTRIBUTION, PACKAGE
 from .config import Settings
 
 
@@ -204,7 +206,7 @@ def get_cot_prefix_extension(responses: list[str]) -> str | None:
     reasoning near-identically for every prompt, so the common prefix of the
     responses is then the beginning of the reasoning text. Appending it would
     put reasoning back into the response prefix and keep the model in CoT
-    mode while writing what Heretic treats as the final answer.
+    mode while writing what Oathburn treats as the final answer.
     """
     additional_prefix = commonprefix(responses).rstrip(" ")
 
@@ -350,19 +352,21 @@ def rescore_top_trials_on_merged_models(
 
 def run():
     # Modified "Pagga" font from https://budavariam.github.io/asciiart-text/
-    print(f"[cyan]█░█░█▀▀░█▀▄░█▀▀░▀█▀░█░█▀▀[/]  v{version('heretic-llm')}")
+    print(f"[red]█▀█░█▀█░▀█▀░█░█░█▀▄░█░█░█▀▄░█▀█[/]  v{version(DISTRIBUTION)}")
     print(
-        "[cyan]█▀█░█▀▀░█▀▄░█▀▀░░█░░█░█░░[/]  [blue underline]https://heretic-project.org[/]"
+        "[red]█░█░█▀█░░█░░█▀█░█▀▄░█░█░█▀▄░█░█[/]  "
+        "[blue underline]https://github.com/Oathbreaker-AI/oathburn[/]"
     )
     print(
-        "[cyan]▀░▀░▀▀▀░▀░▀░▀▀▀░░▀░░▀░▀▀▀[/]  [blue underline]https://github.com/p-e-w/heretic[/]"
+        "[red]▀▀▀░▀░▀░░▀░░▀░▀░▀▀░░▀▀▀░▀░▀░▀░▀[/]  "
+        "A fork of Heretic, by [blue underline]https://oathbreaker.ai[/]"
     )
     print()
 
     if (
         # There is at least one argument (argv[0] is the program name).
         len(sys.argv) > 1
-        # Heretic is being invoked in standard (model processing) mode.
+        # Oathburn is being invoked in standard (model processing) mode.
         and "--collect-reproducibles" not in sys.argv
         and "--reproduce" not in sys.argv
         # No model has been explicitly provided.
@@ -374,7 +378,7 @@ def run():
         sys.argv.insert(-1, "--model")
 
     # Work around the "model" argument being required
-    # when Heretic is invoked in a non-processing mode.
+    # when Oathburn is invoked in a non-processing mode.
     if (
         "--collect-reproducibles" in sys.argv or "--reproduce" in sys.argv
     ) and "--model" not in sys.argv:
@@ -394,7 +398,7 @@ def run():
 
         print()
         print(
-            "Run [bold]heretic --help[/] or see [bold]config.default.toml[/] for details about configuration parameters."
+            "Run [bold]oathburn --help[/] or see [bold]config.default.toml[/] for details about configuration parameters."
         )
         return
 
@@ -412,7 +416,7 @@ def run():
         if reproduction_information["version"] != "4":
             print(
                 f"[red]Unsupported file format version: [bold]{reproduction_information['version']}[/].[/] "
-                "This version of Heretic reads version 4 (plugin-based) reproduce.json files. "
+                "This version of Oathburn reads version 4 (plugin-based) reproduce.json files. "
                 "Older files were produced before the introduction of the plugin system and are not supported. "
                 "Please install Heretic 1.4 to use these files."
             )
@@ -911,6 +915,7 @@ def run():
             ),
             storage=storage,
             directions=directions,
+            # Kept from Heretic, so study checkpoints made with Heretic can be resumed.
             study_name="heretic",
             load_if_exists=True,
         )
@@ -1134,7 +1139,7 @@ def run():
                 if settings.enable_shell and trial == "shell":
                     print()
                     print(
-                        "[bold blue]This is an IPython shell running inside this Heretic session.[/]"
+                        "[bold blue]This is an IPython shell running inside this Oathburn session.[/]"
                     )
                     print("Among other things, it has access to the following objects:")
                     print(
@@ -1147,7 +1152,7 @@ def run():
                         "* [bold]study[/], containing all trials in [bold]study.trials[/], and the Pareto front in [bold]study.best_trials[/]"
                     )
                     print(
-                        "* The special function [bold]choose_trial(trial)[/], which exits the shell and proceeds with the normal Heretic flow "
+                        "* The special function [bold]choose_trial(trial)[/], which exits the shell and proceeds with the normal Oathburn flow "
                         "using the given trial object. The trial object is not restricted to trials from the Pareto front, "
                         "and can even be constructed ad-hoc."
                     )
@@ -1380,7 +1385,7 @@ def run():
                                 settings.upload_repo_id,
                                 questionary.text(
                                     "Name of repository:",
-                                    default=f"{user['name']}/{Path(settings.model).name}-heretic",
+                                    default=f"{user['name']}/{Path(settings.model).name}-oathburn",
                                 ),
                             )
                             if not repo_id:
@@ -1437,7 +1442,7 @@ def run():
                             if is_reproducible:
                                 if settings.upload_reproducibility_information is None:
                                     print(
-                                        "Heretic can add information to the repository that allows others to reproduce the model. "
+                                        "Oathburn can add information to the repository that allows others to reproduce the model. "
                                         "This is optional, but valuable to the community as both a learning tool and to preserve computational work already done. "
                                         "Guaranteeing reproducibility requires basic system information (Python and OS version, CPU and GPU/accelerator info) "
                                         "as tensor operations can give different results in different system environments. "
@@ -1518,8 +1523,8 @@ def run():
                                     card.data = ModelCardData()
                                 if card.data.tags is None:
                                     card.data.tags = []
-                                if "heretic" not in card.data.tags:
-                                    card.data.tags.append("heretic")
+                                if PACKAGE not in card.data.tags:
+                                    card.data.tags.append(PACKAGE)
                                 for tag in settings.upload_tags:
                                     if tag not in card.data.tags:
                                         card.data.tags.append(tag)

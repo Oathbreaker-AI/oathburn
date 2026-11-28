@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2025-2026  Philipp Emanuel Weidmann <pew@worldwidemann.com> + contributors
+# Modified for Oathburn by Formacha LLC (Oathbreaker), 2026-11-28 onward. See NOTICE.
 
 import os
 from enum import Enum
@@ -20,6 +21,8 @@ from pydantic_settings import (
     SettingsConfigDict,
     TomlConfigSettingsSource,
 )
+
+from .compat import normalize_plugin_name
 
 
 def default_layer_module_targets() -> dict[str, list[str]]:
@@ -144,6 +147,13 @@ class ScorerConfig(BaseModel):
         ),
     )
 
+    @field_validator("plugin")
+    @classmethod
+    def validate_plugin(cls, value: str) -> str:
+        # Built-in plugin paths from Heretic configurations (`heretic.*`)
+        # refer to the same plugins under their Oathburn names.
+        return normalize_plugin_name(value)
+
     @field_validator("instance_name")
     @classmethod
     def validate_instance_name(cls, value: str | None) -> str | None:
@@ -186,6 +196,13 @@ class ModifierConfig(BaseModel):
         ),
     )
 
+    @field_validator("plugin")
+    @classmethod
+    def validate_plugin(cls, value: str) -> str:
+        # Built-in plugin paths from Heretic configurations (`heretic.*`)
+        # refer to the same plugins under their Oathburn names.
+        return normalize_plugin_name(value)
+
     @field_validator("instance_name")
     @classmethod
     def validate_instance_name(cls, value: str | None) -> str | None:
@@ -217,10 +234,19 @@ class BenchmarkSpecification(BaseModel):
 
 
 def _config_path() -> str:
-    path = os.environ.get("HERETIC_CONFIG_FILE", "config.toml")
+    # HERETIC_CONFIG_FILE is still read, for setups migrated from Heretic.
+    variable = next(
+        (
+            name
+            for name in ("OATHBURN_CONFIG_FILE", "HERETIC_CONFIG_FILE")
+            if name in os.environ
+        ),
+        None,
+    )
+    path = os.environ[variable] if variable is not None else "config.toml"
 
-    if "HERETIC_CONFIG_FILE" in os.environ and not os.path.isfile(path):
-        raise SystemExit(f"heretic: configuration file {path} does not exist")
+    if variable is not None and not os.path.isfile(path):
+        raise SystemExit(f"oathburn: configuration file {path} does not exist")
 
     return path
 
@@ -246,7 +272,8 @@ class Settings(BaseSettings):
         default=None,
         description=(
             "If this directory path is set, then instead of modifying a model, "
-            "download all reproduce.json files from public Heretic model repositories "
+            "download all reproduce.json files from public Oathburn and Heretic model "
+            "repositories "
             "on Hugging Face, and store them in that directory for archival purposes."
         ),
         exclude=True,
@@ -432,11 +459,11 @@ class Settings(BaseSettings):
     scorers: list[ScorerConfig] = Field(
         default=[
             ScorerConfig(
-                plugin="heretic.scorers.keyword_rate.KeywordRate",
+                plugin="oathburn.scorers.keyword_rate.KeywordRate",
                 optimization="minimize",
             ),
             ScorerConfig(
-                plugin="heretic.scorers.kl_divergence.KLDivergence",
+                plugin="oathburn.scorers.kl_divergence.KLDivergence",
                 optimization="minimize",
             ),
         ],
@@ -450,7 +477,7 @@ class Settings(BaseSettings):
     modifiers: list[ModifierConfig] = Field(
         default=[
             ModifierConfig(
-                plugin="heretic.modifiers.ara.ARA",
+                plugin="oathburn.modifiers.ara.ARA",
             ),
         ],
         description=(
@@ -499,6 +526,16 @@ class Settings(BaseSettings):
     modified_model_type: str = Field(
         default="decensored",
         description="Adjective describing the type of model produced by the configuration.",
+    )
+
+    oathbreaker_credit: bool = Field(
+        default=True,
+        description=(
+            "Whether model cards created by Oathburn credit Oathbreaker, the maintainer "
+            "of Oathburn, with a link. The model card always names the tool that "
+            "made the model and the Heretic project it was forked from."
+        ),
+        exclude=True,
     )
 
     benchmarks: list[BenchmarkSpecification] = Field(
@@ -638,7 +675,7 @@ class Settings(BaseSettings):
         default=False,
         description=(
             "Whether to offer the option to open an in-context Python shell in the trial selection menu. "
-            "WARNING: Enabling this feature gives full system access to the user of the Heretic session."
+            "WARNING: Enabling this feature gives full system access to the user of the Oathburn session."
         ),
         exclude=True,
     )
@@ -665,6 +702,8 @@ class Settings(BaseSettings):
                 cli_implicit_flags=True,
                 cli_kebab_case=True,
             ),
+            EnvSettingsSource(settings_cls, env_prefix="OATHBURN_"),
+            # Environment variables from setups migrated from Heretic.
             EnvSettingsSource(settings_cls, env_prefix="HERETIC_"),
             dotenv_settings,
             file_secret_settings,
