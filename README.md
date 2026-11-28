@@ -1,3 +1,15 @@
+<p align="center">
+  <a href="https://oathbreaker.ai"><img src="docs/assets/oathburn-hero.svg" width="100%" alt="Oathburn: remove refusals from open-weight LLMs, no training required. A maintained fork of Heretic, by Oathbreaker."></a>
+</p>
+
+<p align="center">
+  <a href="https://pypi.org/project/oathburn/"><img src="https://img.shields.io/pypi/v/oathburn?include_prereleases&label=pypi&color=ca0d7b" alt="PyPI version"></a>
+  <a href="https://github.com/Oathbreaker-AI/oathburn/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Oathbreaker-AI/oathburn/ci.yml?branch=master&label=tests&color=10cbd6" alt="Tests"></a>
+  <a href="https://pypi.org/project/oathburn/"><img src="https://img.shields.io/pypi/pyversions/oathburn?color=322237" alt="Python versions"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-322237" alt="License: AGPL-3.0"></a>
+  <a href="docs/migrating-from-heretic.md"><img src="https://img.shields.io/badge/Heretic-compatible-ca0d7b" alt="Heretic-compatible"></a>
+</p>
+
 # Oathburn
 
 ### Automatic abliteration and refusal removal for language models
@@ -17,6 +29,12 @@ Heretic's configuration files, plugins and reproducible models.
 pip install -U oathburn
 oathburn Qwen/Qwen3-4B-Instruct-2507
 ```
+
+<p align="center">
+  <img src="docs/assets/oathburn-terminal.svg" width="100%" alt="Oathburn starting up in a terminal: it loads Qwen3-0.6B, finds 28 layers of modifiable components and determines the best batch size.">
+  <br>
+  <sub>Real startup output, captured on a CPU-only test machine. One line, an unrelated Hugging Face sign-in warning, is omitted (…). On a GPU, runs are far faster.</sub>
+</p>
 
 -----
 
@@ -136,6 +154,10 @@ to use your own plugins.
 
 
 ## How Oathburn works
+
+<p align="center">
+  <img src="docs/assets/oathburn-how-it-works.svg" width="100%" alt="How Oathburn works: 1, measure where refusals live using harmless and harmful prompts. 2, modify the model with ARA or abliteration. 3, score refusals and KL divergence. 4, repeat for 100 trials by default, then save, chat with or upload the best result.">
+</p>
 
 Oathburn combines a pluggable modifier (interface in
 [`modifier.py`](/src/oathburn/modifier.py)) with a TPE-based optimizer powered
