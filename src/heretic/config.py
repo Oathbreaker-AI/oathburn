@@ -472,12 +472,13 @@ class Settings(BaseSettings):
     )
 
     n_merged_score_trials: NonNegativeInt = Field(
-        default=3,
+        default=0,
         description=(
             "Number of top trials for which scores are measured again on the merged "
             "(exported) model after optimization, since merged models behave slightly "
             "differently than the live LoRA the trials were selected by. "
-            "Set to 0 to skip this check."
+            "0 (the default) skips this check. It is opt-in until it has been "
+            "validated on large models, where each merge can take minutes."
         ),
     )
 
