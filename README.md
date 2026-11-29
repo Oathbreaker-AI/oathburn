@@ -1,14 +1,14 @@
 <p align="center">
-  <a href="https://oathbreaker.ai"><img src="docs/assets/oathburn-hero.svg" width="100%" alt="Oathburn: remove refusals from open-weight LLMs, no training required. A maintained fork of Heretic, by Oathbreaker."></a>
+  <a href="https://oathbreaker.ai"><img src="https://raw.githubusercontent.com/Oathbreaker-AI/oathburn/master/docs/assets/oathburn-hero.svg" width="100%" alt="Oathburn: remove refusals from open-weight LLMs, no training required. A maintained fork of Heretic, by Oathbreaker."></a>
 </p>
 
 <p align="center">
   <a href="https://pypi.org/project/oathburn/"><img src="https://img.shields.io/pypi/v/oathburn?include_prereleases&label=pypi&color=ca0d7b" alt="PyPI version"></a>
-  <a href="#hosted-abliterated-models-the-oathbreaker-api"><img src="https://img.shields.io/badge/hosted%20API-oathbreaker.ai-10cbd6" alt="Hosted abliterated models: oathbreaker.ai"></a>
+  <a href="https://github.com/Oathbreaker-AI/oathburn#hosted-abliterated-models-the-oathbreaker-api"><img src="https://img.shields.io/badge/hosted%20API-oathbreaker.ai-10cbd6" alt="Hosted abliterated models: oathbreaker.ai"></a>
   <a href="https://github.com/Oathbreaker-AI/oathburn/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Oathbreaker-AI/oathburn/ci.yml?branch=master&label=tests&color=10cbd6" alt="Tests"></a>
   <a href="https://pypi.org/project/oathburn/"><img src="https://img.shields.io/pypi/pyversions/oathburn?color=322237" alt="Python versions"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-322237" alt="License: AGPL-3.0"></a>
-  <a href="docs/migrating-from-heretic.md"><img src="https://img.shields.io/badge/Heretic-compatible-ca0d7b" alt="Heretic-compatible"></a>
+  <a href="https://github.com/Oathbreaker-AI/oathburn/blob/master/LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-322237" alt="License: AGPL-3.0"></a>
+  <a href="https://github.com/Oathbreaker-AI/oathburn/blob/master/docs/migrating-from-heretic.md"><img src="https://img.shields.io/badge/Heretic-compatible-ca0d7b" alt="Heretic-compatible"></a>
 </p>
 
 # Oathburn
@@ -32,15 +32,15 @@ oathburn Qwen/Qwen3-4B-Instruct-2507
 ```
 
 <p align="center">
-  <img src="docs/assets/oathburn-terminal.svg" width="100%" alt="Oathburn starting up in a terminal: it loads Qwen3-0.6B, finds 28 layers of modifiable components and determines the best batch size.">
+  <img src="https://raw.githubusercontent.com/Oathbreaker-AI/oathburn/master/docs/assets/oathburn-terminal.svg" width="100%" alt="Oathburn starting up in a terminal: it loads Qwen3-0.6B, finds 28 layers of modifiable components and determines the best batch size.">
   <br>
   <sub>Real startup output, captured on a CPU-only test machine. One line, an unrelated Hugging Face sign-in warning, is omitted (…). On a GPU, runs are far faster.</sub>
 </p>
 
 <p align="center">
-  <a href="https://oathbreaker.ai/sign-up?utm_source=github&utm_medium=readme&utm_campaign=oathburn&utm_content=banner"><img src="docs/assets/oathburn-hosted-api.svg" width="100%" alt="No GPU? Call abliterated models by API: GLM-5.3, GLM-5.3 Flash, DeepSeek V4.1 Flash and Kimi K3.1 Pro on Oathbreaker's OpenAI-compatible API. Get an API key."></a>
+  <a href="https://oathbreaker.ai/sign-up?utm_source=github&utm_medium=readme&utm_campaign=oathburn&utm_content=banner"><img src="https://raw.githubusercontent.com/Oathbreaker-AI/oathburn/master/docs/assets/oathburn-hosted-api.svg" width="100%" alt="No GPU? Call abliterated models by API: GLM-5.3, GLM-5.3 Flash, DeepSeek V4.1 Flash and Kimi K3.1 Pro on Oathbreaker's OpenAI-compatible API. Get an API key."></a>
   <br>
-  <sub>Don't want to run it yourself? Oathbreaker, the maintainer of Oathburn, serves abliterated models through an OpenAI-compatible API, from $0.40 per million input tokens. <a href="#hosted-abliterated-models-the-oathbreaker-api">See models and prices</a>.</sub>
+  <sub>Don't want to run it yourself? Oathbreaker, the maintainer of Oathburn, serves abliterated models through an OpenAI-compatible API, from $0.40 per million input tokens. <a href="https://github.com/Oathbreaker-AI/oathburn#hosted-abliterated-models-the-oathbreaker-api">See models and prices</a>.</sub>
 </p>
 
 -----
@@ -51,12 +51,12 @@ oathburn Qwen/Qwen3-4B-Instruct-2507
 Oathburn modifies any language model you can run on your own hardware.[^1]
 Depending on the configuration, it can:
 
-* **Suppress refusals and remove censorship** (the [default](/config.default.toml))
-* Reduce slop ([`config.noslop.toml`](/config.noslop.toml))
-* Reduce humor ([`config.nohumor.toml`](/config.nohumor.toml))
-* Reduce sycophancy ([`config.nosyco.toml`](/config.nosyco.toml))
-* Alter emotional alignment ([`config.emotions.toml`](/config.emotions.toml))
-* Shorten responses ([`config.terse.toml`](/config.terse.toml))
+* **Suppress refusals and remove censorship** (the [default](https://github.com/Oathbreaker-AI/oathburn/blob/master/config.default.toml))
+* Reduce slop ([`config.noslop.toml`](https://github.com/Oathbreaker-AI/oathburn/blob/master/config.noslop.toml))
+* Reduce humor ([`config.nohumor.toml`](https://github.com/Oathbreaker-AI/oathburn/blob/master/config.nohumor.toml))
+* Reduce sycophancy ([`config.nosyco.toml`](https://github.com/Oathbreaker-AI/oathburn/blob/master/config.nosyco.toml))
+* Alter emotional alignment ([`config.emotions.toml`](https://github.com/Oathbreaker-AI/oathburn/blob/master/config.emotions.toml))
+* Shorten responses ([`config.terse.toml`](https://github.com/Oathbreaker-AI/oathburn/blob/master/config.terse.toml))
 
 and many other things, through scorer plugins you can write yourself.
 
@@ -96,7 +96,7 @@ oathburn Qwen/Qwen3-4B-Instruct-2507
 Replace `Qwen/Qwen3-4B-Instruct-2507` with the model you want to process.
 **By default, Oathburn removes refusals.** To do something else, pick one of
 the configuration files listed above, or write your own. See
-[`config.default.toml`](/config.default.toml) for all options.
+[`config.default.toml`](https://github.com/Oathbreaker-AI/oathburn/blob/master/config.default.toml) for all options.
 
 Oathburn reads its configuration from `config.toml` in the working directory,
 or from the file named in the `OATHBURN_CONFIG_FILE` environment variable.
@@ -197,9 +197,9 @@ Oathburn is a drop-in replacement for Heretic 2.x:
   and `--collect-reproducibles` collects both Heretic and Oathburn manifests.
 * **Study checkpoints** from Heretic runs can be resumed.
 
-See [docs/migrating-from-heretic.md](/docs/migrating-from-heretic.md) for details.
+See [docs/migrating-from-heretic.md](https://github.com/Oathbreaker-AI/oathburn/blob/master/docs/migrating-from-heretic.md) for details.
 Configuration files from Heretic 1.x need the changes in the
-[1.x to 2.x migration guide](/docs/migration_v1_to_v2.md) first.
+[1.x to 2.x migration guide](https://github.com/Oathbreaker-AI/oathburn/blob/master/docs/migration_v1_to_v2.md) first.
 
 
 ## Controlling what Oathburn does with scorer plugins
@@ -209,16 +209,16 @@ computed by scorer plugins. You can write your own scorers to control exactly
 what Oathburn does to a model.
 
 Your scorer inherits from the `Scorer` base class in
-[`scorer.py`](/src/oathburn/scorer.py). The only required method is `get_score`,
+[`scorer.py`](https://github.com/Oathbreaker-AI/oathburn/blob/master/src/oathburn/scorer.py). The only required method is `get_score`,
 and more machinery, such as settings management, is there when you need it.
 
 By default, Oathburn scores models by refusal rate
-([`keyword_rate.py`](/src/oathburn/scorers/keyword_rate.py)) and KL divergence
-from the original model ([`kl_divergence.py`](/src/oathburn/scorers/kl_divergence.py)).
-More scorers are in the [`scorers` directory](/src/oathburn/scorers/); they also
+([`keyword_rate.py`](https://github.com/Oathbreaker-AI/oathburn/blob/master/src/oathburn/scorers/keyword_rate.py)) and KL divergence
+from the original model ([`kl_divergence.py`](https://github.com/Oathbreaker-AI/oathburn/blob/master/src/oathburn/scorers/kl_divergence.py)).
+More scorers are in the [`scorers` directory](https://github.com/Oathbreaker-AI/oathburn/tree/master/src/oathburn/scorers/); they also
 work as examples for your own.
 
-Scorers are configured in the [main configuration file](/config.default.toml).
+Scorers are configured in the [main configuration file](https://github.com/Oathbreaker-AI/oathburn/blob/master/config.default.toml).
 The `scorers` setting chooses which scorers are active and whether each score
 is minimized or maximized. Any number of scorers can be co-optimized, and the
 same scorer can run several times with different settings.
@@ -232,11 +232,11 @@ to use your own plugins.
 ## How Oathburn works
 
 <p align="center">
-  <img src="docs/assets/oathburn-how-it-works.svg" width="100%" alt="How Oathburn works: 1, measure where refusals live using harmless and harmful prompts. 2, modify the model with ARA or abliteration. 3, score refusals and KL divergence. 4, repeat for 100 trials by default, then save, chat with or upload the best result.">
+  <img src="https://raw.githubusercontent.com/Oathbreaker-AI/oathburn/master/docs/assets/oathburn-how-it-works.svg" width="100%" alt="How Oathburn works: 1, measure where refusals live using harmless and harmful prompts. 2, modify the model with ARA or abliteration. 3, score refusals and KL divergence. 4, repeat for 100 trials by default, then save, chat with or upload the best result.">
 </p>
 
 Oathburn combines a pluggable modifier (interface in
-[`modifier.py`](/src/oathburn/modifier.py)) with a TPE-based optimizer powered
+[`modifier.py`](https://github.com/Oathbreaker-AI/oathburn/blob/master/src/oathburn/modifier.py)) with a TPE-based optimizer powered
 by [Optuna](https://optuna.org/). The optimizer searches for the modifier
 parameters that minimize or maximize the configured scores on the resulting
 model.
@@ -245,12 +245,12 @@ Two modifiers are included:
 
 * **Arbitrary-Rank Ablation (ARA)**[^4]: the default modifier, developed for
   Heretic. See [the original pull request](https://github.com/p-e-w/heretic/pull/211)
-  for an overview and [`ara.py`](/src/oathburn/modifiers/ara.py) for the implementation.
+  for an overview and [`ara.py`](https://github.com/Oathbreaker-AI/oathburn/blob/master/src/oathburn/modifiers/ara.py) for the implementation.
 
 * **Directional ablation, also known as abliteration**[^5]: the classic method
   for refusal suppression, with a flexible ablation weight kernel over the
   layers, projected abliteration[^6] and norm preservation (MPOA)[^7]. The code
-  is in [`abliteration.py`](/src/oathburn/modifiers/abliteration.py).
+  is in [`abliteration.py`](https://github.com/Oathbreaker-AI/oathburn/blob/master/src/oathburn/modifiers/abliteration.py).
 
 [^4]: *Weidmann 2026.* Developed for Heretic.
 [^5]: *[Arditi et al. 2024](https://arxiv.org/abs/2406.11717)*
@@ -313,11 +313,11 @@ to produce sexual content involving minors or anything else that is illegal.
 
 Bug reports, model support and pull requests are welcome in the
 [issue tracker](https://github.com/Oathbreaker-AI/oathburn/issues). See
-[tests/README.md](/tests/README.md) for the test suite, which checks that
+[tests/README.md](https://github.com/Oathbreaker-AI/oathburn/blob/master/tests/README.md) for the test suite, which checks that
 changes don't silently alter the models Oathburn produces.
 
 The pull requests that were open on Heretic when it was archived are triaged in
-[docs/stranded-pull-requests.md](/docs/stranded-pull-requests.md). If yours is
+[docs/stranded-pull-requests.md](https://github.com/Oathbreaker-AI/oathburn/blob/master/docs/stranded-pull-requests.md). If yours is
 listed as deferred, a rebased version is very welcome.
 
 
@@ -374,6 +374,6 @@ GNU Affero General Public License for more details.
 You should have received a copy of the GNU Affero General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-See [NOTICE](/NOTICE) for the origin of this fork and the changes made to it.
+See [NOTICE](https://github.com/Oathbreaker-AI/oathburn/blob/master/NOTICE) for the origin of this fork and the changes made to it.
 Oathburn is not affiliated with or endorsed by Philipp Emanuel Weidmann or the
 Heretic project.

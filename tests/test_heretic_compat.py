@@ -193,7 +193,7 @@ class ModelCardCreditTests(unittest.TestCase):
         intro = self.intro(oathbreaker_credit=True)
         self.assertIn("[Oathburn](https://github.com/Oathbreaker-AI/oathburn)", intro)
         self.assertIn("[Heretic](https://github.com/p-e-w/heretic)", intro)
-        self.assertIn("[Oathbreaker](https://oathbreaker.ai)", intro)
+        self.assertIn("[Oathbreaker](https://oathbreaker.ai/?utm_source=huggingface&utm_medium=model_card&utm_campaign=oathburn)", intro)
 
     def test_credit_opt_out_keeps_tool_and_upstream(self) -> None:
         intro = self.intro(oathbreaker_credit=False)

@@ -387,7 +387,7 @@ def get_readme_intro(
     if settings.oathbreaker_credit:
         tool_credit = (
             ", a maintained fork of [Heretic](https://github.com/p-e-w/heretic) "
-            "by [Oathbreaker](https://oathbreaker.ai)"
+            "by [Oathbreaker](https://oathbreaker.ai/?utm_source=huggingface&utm_medium=model_card&utm_campaign=oathburn)"
         )
     else:
         tool_credit = ", a fork of [Heretic](https://github.com/p-e-w/heretic)"

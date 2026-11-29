@@ -1,6 +1,10 @@
 # Changelog
 
-## Oathburn 2.2.0 (unreleased; 2.2.0rc1 published to claim the name)
+## Oathburn 2.2.0 (unreleased; pre-releases 2.2.0rc1 and 2.2.0rc2 published)
+
+2.2.0rc2 changes only documentation and the model card link: the README now
+renders on PyPI with its graphics and working links, and model cards link to
+Oathbreaker with campaign tags (`utm_source=huggingface`).
 
 The first Oathburn release: Heretic 2.1.0, plus the pull requests that were
 still open when Heretic was archived, under a new name.

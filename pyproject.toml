@@ -1,6 +1,6 @@
 [project]
 name = "oathburn"
-version = "2.2.0rc1"
+version = "2.2.0rc2"
 description = "Automatic abliteration and refusal removal for LLMs. A maintained fork of Heretic, by Oathbreaker."
 readme = "README.md"
 license = "AGPL-3.0-or-later"
