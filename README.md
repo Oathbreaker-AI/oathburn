@@ -4,6 +4,7 @@
 
 <p align="center">
   <a href="https://pypi.org/project/oathburn/"><img src="https://img.shields.io/pypi/v/oathburn?include_prereleases&label=pypi&color=ca0d7b" alt="PyPI version"></a>
+  <a href="#hosted-abliterated-models-the-oathbreaker-api"><img src="https://img.shields.io/badge/hosted%20API-oathbreaker.ai-10cbd6" alt="Hosted abliterated models: oathbreaker.ai"></a>
   <a href="https://github.com/Oathbreaker-AI/oathburn/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Oathbreaker-AI/oathburn/ci.yml?branch=master&label=tests&color=10cbd6" alt="Tests"></a>
   <a href="https://pypi.org/project/oathburn/"><img src="https://img.shields.io/pypi/pyversions/oathburn?color=322237" alt="Python versions"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-322237" alt="License: AGPL-3.0"></a>
@@ -34,6 +35,12 @@ oathburn Qwen/Qwen3-4B-Instruct-2507
   <img src="docs/assets/oathburn-terminal.svg" width="100%" alt="Oathburn starting up in a terminal: it loads Qwen3-0.6B, finds 28 layers of modifiable components and determines the best batch size.">
   <br>
   <sub>Real startup output, captured on a CPU-only test machine. One line, an unrelated Hugging Face sign-in warning, is omitted (…). On a GPU, runs are far faster.</sub>
+</p>
+
+<p align="center">
+  <a href="https://oathbreaker.ai/sign-up?utm_source=github&utm_medium=readme&utm_campaign=oathburn&utm_content=banner"><img src="docs/assets/oathburn-hosted-api.svg" width="100%" alt="No GPU? Call abliterated models by API: GLM-5.3, GLM-5.3 Flash, DeepSeek V4.1 Flash and Kimi K3.1 Pro on Oathbreaker's OpenAI-compatible API. Get an API key."></a>
+  <br>
+  <sub>Don't want to run it yourself? Oathbreaker, the maintainer of Oathburn, serves abliterated models through an OpenAI-compatible API, from $0.40 per million input tokens. <a href="#hosted-abliterated-models-the-oathbreaker-api">See models and prices</a>.</sub>
 </p>
 
 -----
@@ -104,6 +111,75 @@ takes about 30–40 minutes.
 When it finishes, you can save the model, upload it to Hugging Face, chat with
 it to see how well it works, run standard benchmarks on it, or any combination
 of those.
+
+
+## Hosted abliterated models: the Oathbreaker API
+
+Oathburn is free and runs on your own hardware, but a run needs a capable GPU,
+and the largest open-weight models need far more GPU memory than a workstation
+has. If you'd rather just use an abliterated model,
+[Oathbreaker](https://oathbreaker.ai/?utm_source=github&utm_medium=readme&utm_campaign=oathburn&utm_content=section),
+the team that maintains Oathburn, serves abliterated versions of GLM-5.3,
+DeepSeek V4.1 Flash and Kimi K3.1 Pro through an OpenAI-compatible API.
+There's nothing to deploy, you pay per token from prepaid credit, and every
+request helps fund Oathburn's maintenance.
+
+| Model | Model ID | Input | Cached input | Output |
+| --- | --- | ---: | ---: | ---: |
+| GLM-5.3 Abliterated | `oathbreaker-glm-5.3` | $3.00 | $0.30 | $4.00 |
+| GLM-5.3 Flash Abliterated | `oathbreaker-glm-5.3-flash` | $0.40 | $0.05 | $1.20 |
+| DeepSeek V4.1 Flash Abliterated | `oathbreaker-deepseek-v4.1-flash` | $0.40 | $0.05 | $1.20 |
+| DeepSeek V4.1 Flash Abliterated, Fast | `oathbreaker-deepseek-v4.1-flash-fast` | $0.50 | $0.05 | $1.50 |
+| Kimi K3.1 Pro Abliterated | `oathbreaker-kimi-k3.1-pro` | $4.50 | $0.45 | $9.00 |
+
+<sub>USD per million tokens at standard rates, as of November 2026. Members pay
+25% less on every model except Kimi K3.1 Pro. Current prices are on the
+[pricing page](https://oathbreaker.ai/pricing?utm_source=github&utm_medium=readme&utm_campaign=oathburn&utm_content=pricing).</sub>
+
+**Get started in a few minutes:**
+
+1. [Create an account](https://oathbreaker.ai/sign-up?utm_source=github&utm_medium=readme&utm_campaign=oathburn&utm_content=section)
+   and add credit: pay as you go from $5, or take the Builder plan, $20 a month
+   with $21 of credit at member rates.
+2. Create an API key in your console.
+3. Point any OpenAI-compatible client at `https://oathbreaker.ai/v1`:
+
+```python
+import os
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://oathbreaker.ai/v1",
+    api_key=os.environ["OATHBREAKER_API_KEY"],
+)
+response = client.chat.completions.create(
+    model="oathbreaker-glm-5.3-flash",
+    messages=[{"role": "user", "content": "Hello!"}],
+)
+print(response.choices[0].message.content)
+```
+
+The API uses the Chat Completions format, with streaming and, on supported
+models, function calling. Per-model limits are in the [API docs](https://oathbreaker.ai/docs?utm_source=github&utm_medium=readme&utm_campaign=oathburn&utm_content=docs).
+
+**Use it from your coding agent.** Add the hosted MCP server to Claude Code,
+Codex, Cursor or OpenCode, and call an abliterated model as a second opinion
+next to the model you already use:
+
+```sh
+claude mcp add --transport http oathbreaker https://oathbreaker.ai/mcp \
+  --header "Authorization: Bearer ${OATHBREAKER_API_KEY}"
+```
+
+To use Oathbreaker as the main model in Hermes, OpenCode and other agents, see
+the [agent setup guides](https://oathbreaker.ai/agents?utm_source=github&utm_medium=readme&utm_campaign=oathburn&utm_content=agents).
+New to abliterated models? Start with the
+[guide to what they are and how to use them](https://oathbreaker.ai/guides/abliterated-models?utm_source=github&utm_medium=readme&utm_campaign=oathburn&utm_content=guide).
+
+<p>
+  <a href="https://oathbreaker.ai/sign-up?utm_source=github&utm_medium=readme&utm_campaign=oathburn&utm_content=button"><img src="https://img.shields.io/badge/Get%20an%20API%20key-%E2%86%92-ca0d7b?style=for-the-badge" alt="Get an API key"></a>
+  <a href="https://oathbreaker.ai/pricing?utm_source=github&utm_medium=readme&utm_campaign=oathburn&utm_content=button"><img src="https://img.shields.io/badge/See%20pricing-%E2%86%92-322237?style=for-the-badge" alt="See pricing"></a>
+</p>
 
 
 ## Coming from Heretic
