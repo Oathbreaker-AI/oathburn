@@ -630,6 +630,28 @@ class Settings(BaseSettings):
         description='Action to take with the modified model: "save", "upload", or unset to prompt the user.',
     )
 
+    trial_selection_max_scores: dict[str, float] = Field(
+        default={},
+        description=(
+            "Upper limits on scores when a trial is chosen automatically with trial_index, "
+            'for example { "KL divergence" = 1.0 }. Only trials within every limit are eligible; '
+            "if none is, the trial closest to the limits is used."
+        ),
+        exclude=True,
+    )
+
+    progress_file: str | None = Field(
+        default=None,
+        description="File to append one JSON line to for each run event (start, each trial, selection, save), or unset.",
+        exclude=True,
+    )
+
+    report_file: str | None = Field(
+        default=None,
+        description="File to write a JSON report of the selected trial to after the model is saved, or unset.",
+        exclude=True,
+    )
+
     save_directory: str | None = Field(
         default=None,
         description="Directory to save the model to, or unset to prompt the user.",

@@ -80,6 +80,13 @@ from rich.markup import escape
 from rich.table import Table
 from rich.text import Text
 
+from .automation import (
+    build_report,
+    score_values,
+    select_trial,
+    write_progress,
+    write_report,
+)
 from .config import (
     DatasetSpecification,
     ExportStrategy,
@@ -889,6 +896,15 @@ def run():
             "scores",
             evaluator.get_paired_score_records(scores),
         )
+        write_progress(
+            settings.progress_file,
+            "trial",
+            trial=trial_index,
+            of=settings.n_trials,
+            elapsed_seconds=round(elapsed_time, 1),
+            remaining_seconds=round(remaining_time, 1),
+            scores={name: score.value for name, score in scores},
+        )
         print_memory_usage()
 
         return objective_values
@@ -929,6 +945,14 @@ def run():
             print()
             print("Resuming existing study.")
 
+        write_progress(
+            settings.progress_file,
+            "optimization_started",
+            model=settings.model,
+            n_trials=settings.n_trials,
+            completed_trials=start_index,
+        )
+
         try:
             study.optimize(
                 objective_wrapper,
@@ -944,6 +968,8 @@ def run():
             study.set_user_attr("finished", True)
 
     trial_loop_active = True
+    # Whether an automatically selected trial met trial_selection_max_scores.
+    selection_limits_met = True
 
     while trial_loop_active:
         if not reproduction_mode:
@@ -1082,10 +1108,28 @@ def run():
                 if settings.trial_index is None:
                     print()
 
+                if settings.trial_index is not None:
+                    selected_trial, selection_limits_met = select_trial(
+                        sorted_trials,
+                        settings.trial_index,
+                        settings.trial_selection_max_scores,
+                    )
+                    if not selection_limits_met:
+                        print()
+                        print(
+                            "[yellow]No trial met every score limit in trial_selection_max_scores. "
+                            "Using the trial closest to the limits.[/]"
+                        )
+                    write_progress(
+                        settings.progress_file,
+                        "trial_selected",
+                        trial=selected_trial.user_attrs["index"],
+                        scores=score_values(selected_trial),
+                        limits_met=selection_limits_met,
+                    )
+
                 trial = ask_if_unset(
-                    None
-                    if settings.trial_index is None
-                    else sorted_trials[settings.trial_index],
+                    None if settings.trial_index is None else selected_trial,
                     questionary.select(
                         "Which trial do you want to use?",
                         choices=choices,
@@ -1300,6 +1344,36 @@ def run():
                                     model.processor.save_pretrained(save_directory)
 
                             print(f"Model saved to [bold]{save_directory}[/].")
+
+                            if settings.report_file and not reproduction_mode:
+                                write_report(
+                                    settings.report_file,
+                                    build_report(
+                                        oathburn_version=version(DISTRIBUTION),
+                                        model=settings.model,
+                                        trial=trial,
+                                        trial_count=len(study.trials),
+                                        max_scores=settings.trial_selection_max_scores,
+                                        limits_met=selection_limits_met,
+                                        merged_scores=merged_scores_by_trial.get(
+                                            trial.number
+                                        ),
+                                        export_strategy=strategy.value,
+                                        save_directory=save_directory,
+                                        duration_seconds=time.perf_counter()
+                                        - start_time,
+                                    ),
+                                )
+                                print(
+                                    f"Report written to [bold]{settings.report_file}[/]."
+                                )
+
+                            write_progress(
+                                settings.progress_file,
+                                "saved",
+                                directory=save_directory,
+                                export_strategy=strategy.value,
+                            )
 
                             if reproduction_mode:
                                 print("Verifying hashes of weight files...")

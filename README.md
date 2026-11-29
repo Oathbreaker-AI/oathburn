@@ -112,6 +112,13 @@ When it finishes, you can save the model, upload it to Hugging Face, chat with
 it to see how well it works, run standard benchmarks on it, or any combination
 of those.
 
+To run without prompts, for example in a script or on a rented GPU, set
+`trial_index`, `model_action = "save"`, `save_directory`, `export_strategy` and
+`checkpoint_action`. `progress_file` and `report_file` write machine-readable
+progress and a JSON report of the result, and `trial_selection_max_scores`
+limits which trials can be chosen automatically, for example
+`{ "KL divergence" = 1.0 }`.
+
 
 ## Hosted abliterated models: the Oathbreaker API
 
