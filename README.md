@@ -119,6 +119,12 @@ progress and a JSON report of the result, and `trial_selection_max_scores`
 limits which trials can be chosen automatically, for example
 `{ "KL divergence" = 1.0 }`.
 
+A run can also end before all of its trials have run. `trial_stop_max_scores`
+stops the optimization as soon as one trial is within every listed limit, for
+example `{ "Refusals" = 3, "KL divergence" = 0.1 }`, and
+`optimization_time_limit` starts no new trial once that many seconds have
+passed since the program started. Both are off by default.
+
 
 ## Hosted abliterated models: the Oathbreaker API
 

@@ -640,9 +640,34 @@ class Settings(BaseSettings):
         exclude=True,
     )
 
+    trial_stop_max_scores: dict[str, float] = Field(
+        default={},
+        description=(
+            "Score limits that end the optimization early, "
+            'for example { "Refusals" = 3, "KL divergence" = 0.1 }. '
+            "As soon as a trial finishes with every listed score at or below its limit, "
+            "no further trials are run. Empty (the default) runs all n_trials."
+        ),
+        exclude=True,
+    )
+
+    optimization_time_limit: PositiveInt | None = Field(
+        default=None,
+        description=(
+            "Number of seconds, counted from the start of the program (so loading the model counts), "
+            "after which no new trial is started, or unset for no limit. "
+            "The trial in progress still finishes, at least one trial always runs, "
+            "and the result is chosen from the trials completed by then."
+        ),
+        exclude=True,
+    )
+
     progress_file: str | None = Field(
         default=None,
-        description="File to append one JSON line to for each run event (start, each trial, selection, save), or unset.",
+        description=(
+            "File to append one JSON line to for each run event "
+            "(start, each trial, an early stop, selection, save), or unset."
+        ),
         exclude=True,
     )
 

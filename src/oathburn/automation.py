@@ -3,7 +3,8 @@
 
 """
 Helpers for unattended runs: a machine-readable progress log, a report of the
-selected trial, and score limits for choosing a trial without a prompt.
+selected trial, score limits for choosing a trial without a prompt, and rules
+for ending the optimization early.
 
 These are used by services that run Oathburn on a schedule or on rented GPUs,
 and are equally useful for local scripts that wrap Oathburn.
@@ -16,7 +17,8 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from optuna.trial import FrozenTrial
+from optuna.study import Study
+from optuna.trial import FrozenTrial, TrialState
 
 from .utils import print
 
@@ -87,22 +89,106 @@ def select_trial(
     if not max_scores:
         return sorted_trials[index], True
 
-    def excess(trial: FrozenTrial) -> float:
-        scores = score_values(trial)
-        total = 0.0
-        for name, limit in max_scores.items():
-            value = scores.get(name)
-            if value is None or not math.isfinite(value):
-                return math.inf
-            if value > limit:
-                total += (value - limit) / max(abs(limit), 1e-9)
-        return total
-
-    eligible = [trial for trial in sorted_trials if excess(trial) == 0.0]
+    eligible = [trial for trial in sorted_trials if _excess(trial, max_scores) == 0.0]
     if eligible:
         return eligible[min(index, len(eligible) - 1)], True
 
-    return min(sorted_trials, key=excess), False
+    return min(sorted_trials, key=lambda trial: _excess(trial, max_scores)), False
+
+
+def _excess(trial: FrozenTrial, max_scores: dict[str, float]) -> float:
+    """
+    How far the trial's scores are over their limits in total, measured relative
+    to each limit. Zero when every score is within its limit; infinite when a
+    limited score is missing or not finite.
+    """
+    scores = score_values(trial)
+    total = 0.0
+    for name, limit in max_scores.items():
+        value = scores.get(name)
+        if value is None or not math.isfinite(value):
+            return math.inf
+        if value > limit:
+            total += (value - limit) / max(abs(limit), 1e-9)
+    return total
+
+
+STOPPED_BY_SCORES = "score_limits"
+STOPPED_BY_TIME = "time_limit"
+
+
+def early_stop_reason(
+    *,
+    trial: FrozenTrial,
+    stop_scores: dict[str, float],
+    elapsed_seconds: float,
+    time_limit: float | None,
+) -> str | None:
+    """
+    Decide, after `trial` has ended, whether the optimization should stop
+    before all of its trials have run. Returns the reason, or None to continue.
+
+    * "score_limits": `stop_scores` is not empty and the trial completed with
+      every listed score at or below its limit, so it is good enough and
+      further trials would only cost time.
+    * "time_limit": `time_limit` is set and `elapsed_seconds` has reached it.
+
+    A trial that was pruned or failed never stops the optimization by its
+    scores. When both rules apply, the scores are reported.
+    """
+    if (
+        stop_scores
+        and trial.state == TrialState.COMPLETE
+        and _excess(trial, stop_scores) == 0.0
+    ):
+        return STOPPED_BY_SCORES
+
+    if time_limit is not None and elapsed_seconds >= time_limit:
+        return STOPPED_BY_TIME
+
+    return None
+
+
+def stop_optimization_early(
+    study: Study,
+    trial: FrozenTrial,
+    *,
+    n_trials: int,
+    stop_scores: dict[str, float],
+    elapsed_seconds: float,
+    time_limit: float | None,
+    progress_file: str | None,
+) -> str | None:
+    """
+    Stop `study` after `trial` if `early_stop_reason` gives a reason and trials
+    are still left to run. Meant to be called from an Optuna callback.
+
+    Records the reason in the study (user attribute "stopped_early") and in the
+    progress file, and returns it. Returns None when the optimization goes on,
+    or when `trial` was the last planned trial anyway.
+    """
+    if len(study.trials) >= n_trials:
+        return None
+
+    reason = early_stop_reason(
+        trial=trial,
+        stop_scores=stop_scores,
+        elapsed_seconds=elapsed_seconds,
+        time_limit=time_limit,
+    )
+    if reason is None:
+        return None
+
+    study.set_user_attr("stopped_early", reason)
+    write_progress(
+        progress_file,
+        "optimization_stopped",
+        reason=reason,
+        completed_trials=len(study.trials),
+        of=n_trials,
+    )
+    study.stop()
+    return reason
 
 
 def build_report(
@@ -117,8 +203,14 @@ def build_report(
     export_strategy: str,
     save_directory: str,
     duration_seconds: float,
+    stopped_early: str | None = None,
 ) -> dict[str, Any]:
-    """Describe the selected trial and the saved model as a JSON-safe dict."""
+    """
+    Describe the selected trial and the saved model as a JSON-safe dict.
+
+    `stopped_early` is the reason the optimization ended before all of its
+    trials had run (see `early_stop_reason`), or None if it ran them all.
+    """
     scores = []
     for record in trial.user_attrs.get("scores", []):
         scores.append(
@@ -157,6 +249,7 @@ def build_report(
                 "merged_scores": merged,
             },
             "trials_run": trial_count,
+            "stopped_early": stopped_early,
             "selection": {
                 "max_scores": max_scores,
                 "limits_met": limits_met,
