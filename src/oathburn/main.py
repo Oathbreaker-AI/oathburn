@@ -223,6 +223,75 @@ def get_cot_prefix_extension(responses: list[str]) -> str | None:
     return additional_prefix
 
 
+def build_model_card(
+    settings: Settings,
+    modifier: Modifier[Any],
+    trial: Trial | FrozenTrial,
+    reproducible: bool,
+    dataset_specifications: list[DatasetSpecification],
+) -> ModelCard | None:
+    """The model card for an exported model: the base model's card with an
+    introduction and tags added, or None when the base model has no card."""
+    if is_hf_path(settings.model):
+        card = ModelCard.load(settings.model)
+    else:
+        card_path = Path(settings.model) / huggingface_hub.constants.REPOCARD_NAME
+        if card_path.exists():
+            card = ModelCard.load(card_path)
+        else:
+            card = None
+
+    if card is not None:
+        if card.data is None:
+            card.data = ModelCardData()
+        if card.data.tags is None:
+            card.data.tags = []
+        if PACKAGE not in card.data.tags:
+            card.data.tags.append(PACKAGE)
+        for tag in settings.upload_tags:
+            if tag not in card.data.tags:
+                card.data.tags.append(tag)
+        if reproducible and "reproducible" not in card.data.tags:
+            card.data.tags.append("reproducible")
+
+        # Must be a Hugging Face Hub repository ID,
+        # so local paths are excluded.
+        if is_hf_path(settings.model):
+            card.data.base_model = settings.model
+
+        # If the user opted in to share the reproducibility information,
+        # then we add the datasets that were used, in the `datasets` field
+        # of the model card. If the reproducibility information is not
+        # shared, no datasets are added, regardless of the upload method.
+        if reproducible:
+            # Reproducibility checks for the datasets already validate HF path,
+            # public availability, and commit pinning when reproducibility
+            # information is shared. So `is_hf_path` would be redundant here.
+            datasets: list[str] = list(
+                dict.fromkeys(
+                    single_dataset.dataset
+                    for specification in dataset_specifications
+                    for single_dataset in iter_single_datasets(
+                        specification,
+                    )
+                )
+            )
+            if datasets:
+                card.data.datasets = datasets
+
+        card.text = (
+            get_readme_intro(
+                settings,
+                modifier,
+                trial,
+                reproducible,
+            )
+            + card.text
+        )
+
+    return card
+
+
 def rescore_top_trials_on_merged_models(
     study: optuna.study.Study,
     sorted_trials: list[FrozenTrial],
@@ -1345,6 +1414,28 @@ def run():
 
                             print(f"Model saved to [bold]{save_directory}[/].")
 
+                            if settings.save_model_card and not reproduction_mode:
+                                # A missing or unreadable base card must never
+                                # cost the user the saved model.
+                                try:
+                                    card = build_model_card(
+                                        settings,
+                                        modifier,
+                                        trial,
+                                        False,
+                                        [],
+                                    )
+                                    if card is not None:
+                                        card.save(
+                                            Path(save_directory)
+                                            / huggingface_hub.constants.REPOCARD_NAME
+                                        )
+                                        print("Model card written.")
+                                except Exception as error:
+                                    print(
+                                        f"[yellow]Could not write the model card: {escape(str(error))}[/]"
+                                    )
+
                             if settings.report_file and not reproduction_mode:
                                 write_report(
                                     settings.report_file,
@@ -1580,68 +1671,14 @@ def run():
                                         token=token,
                                     )
 
-                            if is_hf_path(settings.model):
-                                card = ModelCard.load(settings.model)
-                            else:
-                                card_path = (
-                                    Path(settings.model)
-                                    / huggingface_hub.constants.REPOCARD_NAME
-                                )
-                                if card_path.exists():
-                                    card = ModelCard.load(card_path)
-                                else:
-                                    card = None
-
+                            card = build_model_card(
+                                settings,
+                                modifier,
+                                trial,
+                                reproducibility_information != "none",
+                                dataset_specifications,
+                            )
                             if card is not None:
-                                if card.data is None:
-                                    card.data = ModelCardData()
-                                if card.data.tags is None:
-                                    card.data.tags = []
-                                if PACKAGE not in card.data.tags:
-                                    card.data.tags.append(PACKAGE)
-                                for tag in settings.upload_tags:
-                                    if tag not in card.data.tags:
-                                        card.data.tags.append(tag)
-                                if (
-                                    reproducibility_information != "none"
-                                    and "reproducible" not in card.data.tags
-                                ):
-                                    card.data.tags.append("reproducible")
-
-                                # Must be a Hugging Face Hub repository ID,
-                                # so local paths are excluded.
-                                if is_hf_path(settings.model):
-                                    card.data.base_model = settings.model
-
-                                # If the user opted in to share the reproducibility information,
-                                # then we add the datasets that were used, in the `datasets` field
-                                # of the model card. If the reproducibility information is not
-                                # shared, no datasets are added, regardless of the upload method.
-                                if reproducibility_information != "none":
-                                    # Reproducibility checks for the datasets already validate HF path,
-                                    # public availability, and commit pinning when reproducibility
-                                    # information is shared. So `is_hf_path` would be redundant here.
-                                    datasets: list[str] = list(
-                                        dict.fromkeys(
-                                            single_dataset.dataset
-                                            for specification in dataset_specifications
-                                            for single_dataset in iter_single_datasets(
-                                                specification,
-                                            )
-                                        )
-                                    )
-                                    if datasets:
-                                        card.data.datasets = datasets
-
-                                card.text = (
-                                    get_readme_intro(
-                                        settings,
-                                        modifier,
-                                        trial,
-                                        reproducibility_information != "none",
-                                    )
-                                    + card.text
-                                )
                                 card.push_to_hub(repo_id, token=token)
 
                             if reproducibility_information != "none":

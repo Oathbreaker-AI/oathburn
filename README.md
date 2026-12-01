@@ -117,7 +117,8 @@ To run without prompts, for example in a script or on a rented GPU, set
 `checkpoint_action`. `progress_file` and `report_file` write machine-readable
 progress and a JSON report of the result, and `trial_selection_max_scores`
 limits which trials can be chosen automatically, for example
-`{ "KL divergence" = 1.0 }`.
+`{ "KL divergence" = 1.0 }`. A saved model gets a model card (`README.md`)
+like an uploaded one; set `save_model_card = false` to skip it.
 
 
 ## Hosted abliterated models: the Oathbreaker API

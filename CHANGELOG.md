@@ -14,6 +14,10 @@
   chooses a trial without a prompt, for example `{ "KL divergence" = 1.0 }`.
   Only trials within every limit are eligible; if none is, the trial closest
   to the limits is used and the report says so.
+- `save_model_card` (default on): a locally saved model now gets the same
+  model card (`README.md`) as an uploaded one: the base model's card with
+  Oathburn's introduction, scores and tags. A missing base card or a network
+  error only prints a warning; the saved model is kept.
 
 ## Oathburn 2.2.0 (unreleased; pre-releases 2.2.0rc1 and 2.2.0rc2 published)
 
