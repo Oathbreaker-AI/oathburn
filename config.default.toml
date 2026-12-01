@@ -114,6 +114,10 @@ oathbreaker_credit = true
 # Maximum size for individual safetensors files generated when exporting a model.
 max_shard_size = "5GB"
 
+# Whether to write a model card (README.md) next to a locally saved model,
+# built like the one added when uploading.
+save_model_card = true
+
 # Tags to add to the Hugging Face repository when uploading the model.
 upload_tags = [
     "uncensored",

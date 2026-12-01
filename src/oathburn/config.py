@@ -683,6 +683,11 @@ class Settings(BaseSettings):
         exclude=True,
     )
 
+    save_model_card: bool = Field(
+        default=True,
+        description="Whether to write a model card (README.md) next to a locally saved model, built like the one added when uploading.",
+    )
+
     upload_repo_id: str | None = Field(
         default=None,
         description="Name of the Hugging Face repository to upload the model to, or unset to prompt the user.",
