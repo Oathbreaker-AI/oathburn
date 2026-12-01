@@ -81,9 +81,11 @@ from rich.table import Table
 from rich.text import Text
 
 from .automation import (
+    STOPPED_BY_SCORES,
     build_report,
     score_values,
     select_trial,
+    stop_optimization_early,
     write_progress,
     write_report,
 )
@@ -358,6 +360,9 @@ def rescore_top_trials_on_merged_models(
 
 
 def run():
+    # optimization_time_limit counts from here.
+    program_start_time = time.perf_counter()
+
     # Modified "Pagga" font from https://budavariam.github.io/asciiart-text/
     print(f"[red]█▀█░█▀█░▀█▀░█░█░█▀▄░█░█░█▀▄░█▀█[/]  v{version(DISTRIBUTION)}")
     print(
@@ -917,6 +922,32 @@ def run():
             trial.study.stop()
             raise TrialPruned()
 
+    def stop_early(study: optuna.study.Study, trial: FrozenTrial) -> None:
+        # Called by Optuna after each trial of the planned optimization.
+        reason = stop_optimization_early(
+            study,
+            trial,
+            n_trials=settings.n_trials,
+            stop_scores=settings.trial_stop_max_scores,
+            elapsed_seconds=time.perf_counter() - program_start_time,
+            time_limit=settings.optimization_time_limit,
+            progress_file=settings.progress_file,
+        )
+        if reason is None:
+            return
+
+        print()
+        if reason == STOPPED_BY_SCORES:
+            print(
+                "[green]This trial is within every score limit in trial_stop_max_scores. "
+                "Stopping the optimization early.[/]"
+            )
+        else:
+            print(
+                "[yellow]optimization_time_limit has been reached. "
+                "Stopping the optimization with the trials completed so far.[/]"
+            )
+
     # Derive objective info from the configured scorers.
     objective_names = evaluator.get_objective_names()
     directions = evaluator.get_objective_directions()
@@ -940,6 +971,14 @@ def run():
         study.set_user_attr("settings", settings.model_dump_json())
         study.set_user_attr("finished", False)
 
+        # A study that an earlier run ended at its score limits has no trials
+        # left to run. Anything else starts (or resumes) with a clean slate.
+        reached_score_limits = (
+            study.user_attrs.get("stopped_early") == STOPPED_BY_SCORES
+        )
+        if not reached_score_limits:
+            study.set_user_attr("stopped_early", None)
+
         start_index = trial_index = len(study.trials)
         if start_index > 0:
             print()
@@ -956,7 +995,10 @@ def run():
         try:
             study.optimize(
                 objective_wrapper,
-                n_trials=settings.n_trials - len(study.trials),
+                n_trials=(
+                    0 if reached_score_limits else settings.n_trials - len(study.trials)
+                ),
+                callbacks=[stop_early],
             )
         except KeyboardInterrupt:
             # This additional handler takes care of the small chance that KeyboardInterrupt
@@ -964,7 +1006,12 @@ def run():
             # defined in objective_wrapper above.
             pass
 
-        if len(study.trials) == settings.n_trials:
+        # A run that reached its score limits is done. One that ran out of time
+        # counts as interrupted, so it can be continued later.
+        if (
+            len(study.trials) == settings.n_trials
+            or study.user_attrs.get("stopped_early") == STOPPED_BY_SCORES
+        ):
             study.set_user_attr("finished", True)
 
     trial_loop_active = True
@@ -1166,6 +1213,9 @@ def run():
                     write_plugin_settings_to_config()
                     study.set_user_attr("settings", settings.model_dump_json())
                     study.set_user_attr("finished", False)
+                    # Trials asked for by hand always run: the early-stop
+                    # settings apply to the planned optimization only.
+                    study.set_user_attr("stopped_early", None)
 
                     try:
                         study.optimize(
@@ -1362,6 +1412,9 @@ def run():
                                         save_directory=save_directory,
                                         duration_seconds=time.perf_counter()
                                         - start_time,
+                                        stopped_early=study.user_attrs.get(
+                                            "stopped_early"
+                                        ),
                                     ),
                                 )
                                 print(

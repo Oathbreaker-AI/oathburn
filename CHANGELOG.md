@@ -14,6 +14,19 @@
   chooses a trial without a prompt, for example `{ "KL divergence" = 1.0 }`.
   Only trials within every limit are eligible; if none is, the trial closest
   to the limits is used and the report says so.
+- `trial_stop_max_scores`: score limits that end the optimization early, for
+  example `{ "Refusals" = 3, "KL divergence" = 0.1 }`. As soon as a trial
+  finishes within every limit, no further trials are run. Off by default.
+- `optimization_time_limit`: a number of seconds, counted from the start of the
+  program, after which no new trial is started. The trial in progress
+  finishes, at least one trial always runs, and the result is chosen from the
+  trials completed by then. Off by default.
+- When either one ends a run early, the progress file gets an
+  `optimization_stopped` line with the reason (`score_limits` or
+  `time_limit`), and the report's new `stopped_early` field carries the same
+  reason (`null` when every trial ran). A run that reached its score limits
+  counts as finished; one that ran out of time can be continued from its
+  checkpoint. Trials added by hand afterwards always run.
 
 ## Oathburn 2.2.0 (unreleased; pre-releases 2.2.0rc1 and 2.2.0rc2 published)
 
