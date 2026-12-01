@@ -2,18 +2,8 @@
 
 ## Unreleased (2.3.0)
 
-### Unattended runs
+### Stopping a run early
 
-- `progress_file`: appends one JSON line per run event (optimization started,
-  each finished trial with its scores, trial selected, model saved), so another
-  program can follow a run.
-- `report_file`: after the model is saved, writes a JSON report with the
-  selected trial's parameters, its scores next to the original model's, the
-  saved files and the run time.
-- `trial_selection_max_scores`: upper limits on scores when `trial_index`
-  chooses a trial without a prompt, for example `{ "KL divergence" = 1.0 }`.
-  Only trials within every limit are eligible; if none is, the trial closest
-  to the limits is used and the report says so.
 - `trial_stop_max_scores`: score limits that end the optimization early, for
   example `{ "Refusals" = 3, "KL divergence" = 0.1 }`. As soon as a trial
   finishes within every limit, no further trials are run. Off by default.
@@ -27,6 +17,19 @@
   reason (`null` when every trial ran). A run that reached its score limits
   counts as finished; one that ran out of time can be continued from its
   checkpoint. Trials added by hand afterwards always run.
+
+### Unattended runs
+
+- `progress_file`: appends one JSON line per run event (optimization started,
+  each finished trial with its scores, trial selected, model saved), so another
+  program can follow a run.
+- `report_file`: after the model is saved, writes a JSON report with the
+  selected trial's parameters, its scores next to the original model's, the
+  saved files and the run time.
+- `trial_selection_max_scores`: upper limits on scores when `trial_index`
+  chooses a trial without a prompt, for example `{ "KL divergence" = 1.0 }`.
+  Only trials within every limit are eligible; if none is, the trial closest
+  to the limits is used and the report says so.
 
 ## Oathburn 2.2.0 (unreleased; pre-releases 2.2.0rc1 and 2.2.0rc2 published)
 
