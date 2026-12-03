@@ -17,7 +17,7 @@
 
 **Oathburn removes refusals and censorship from LLMs automatically**, and can steer
 other behavior too: reduce slop, cut sycophancy, shorten responses, and more.
-It does this without training, on hardware you already have.
+It makes abliterated models without training, on hardware you already have.
 
 Oathburn is a maintained fork of [Heretic](https://github.com/p-e-w/heretic),
 the abliteration tool by Philipp Emanuel Weidmann, which was archived on
