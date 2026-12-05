@@ -2,6 +2,20 @@
 
 ## Unreleased (2.3.0)
 
+### Models with custom tokenizer code (Qwen 4)
+
+- `tokenizer_subfolder`: loads the tokenizer from a folder of the model
+  repository, such as Qwen 4's `tokenizer-compat`, whose standard tokenizer
+  needs no code from the repository. Off by default.
+- `processor_parts_only`: for a multimodal model whose processor class is
+  custom code, saves its image and video processors (standard classes) instead
+  of the processor. Off by default.
+- Allows `huggingface-hub` 2.x, which transformers 5.26 (the first release
+  with Qwen 4) requires. Tested with transformers 5.26.0, huggingface-hub
+  2.6.0 and datasets 5.2.0; the unit tests pass, and a run on
+  `tiny-random/qwen4-moe` with both settings above loads, modifies and saves
+  the model.
+
 ### Stopping a run early
 
 - `trial_stop_max_scores`: score limits that end the optimization early, for

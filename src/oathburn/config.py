@@ -259,6 +259,24 @@ class Settings(BaseSettings):
         description="Hugging Face commit hash of the model.",
     )
 
+    tokenizer_subfolder: str | None = Field(
+        default=None,
+        description=(
+            "Folder of the model repository to load the tokenizer from, such as the "
+            '"tokenizer-compat" folder some repositories ship next to a tokenizer '
+            "that is custom code (Qwen 4, for example)."
+        ),
+    )
+
+    processor_parts_only: bool = Field(
+        default=False,
+        description=(
+            "For a multimodal model whose processor class is custom code: save its image "
+            "and video processors, which load as standard classes, instead of the "
+            "processor itself, so no code from the repository has to run."
+        ),
+    )
+
     evaluate_model: str | None = Field(
         default=None,
         description=(

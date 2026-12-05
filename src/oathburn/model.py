@@ -15,10 +15,12 @@ from torch import FloatTensor, LongTensor, Tensor
 from torch.nn import Module, ModuleList
 from torch.utils.hooks import RemovableHandle
 from transformers import (
+    AutoImageProcessor,
     AutoModelForCausalLM,
     AutoModelForImageTextToText,
     AutoProcessor,
     AutoTokenizer,
+    AutoVideoProcessor,
     BatchEncoding,
     BitsAndBytesConfig,
     PretrainedConfig,
@@ -168,6 +170,7 @@ class Model:
     tokenizer: PreTrainedTokenizerBase
     # Set for multimodal models, None for text-only ones.
     processor: ProcessorMixin | None
+    processor_parts: list[Any]
     peft_config: LoraConfig
     dtype: torch.dtype
     # Whether the model's chat template accepts a system role (see __init__).
@@ -186,21 +189,55 @@ class Model:
 
         # PreTrainedTokenizerBase is the "base class for all tokenizer backends"
         # according to the documentation.
+        tokenizer_kwargs: dict[str, Any] = dict(self.revision_kwargs)
+        if settings.tokenizer_subfolder is not None:
+            tokenizer_kwargs["subfolder"] = settings.tokenizer_subfolder
+            # The folder is chosen so that no repository code runs: never ask.
+            tokenizer_kwargs["trust_remote_code"] = False
         self.tokenizer = cast(
             PreTrainedTokenizerBase,
             AutoTokenizer.from_pretrained(
                 settings.model,
-                **self.revision_kwargs,
+                **tokenizer_kwargs,
             ),
         )
 
         # Multimodal models have a processor we'll want to save.
         self.processor = None
+        # Saved in place of a processor whose own class is custom code
+        # (see processor_parts_only): the image and video processors, which
+        # load as standard classes.
+        self.processor_parts: list[Any] = []
         if get_model_class(settings.model) == AutoModelForImageTextToText:
-            self.processor = AutoProcessor.from_pretrained(
-                settings.model,
-                **self.revision_kwargs,
-            )
+            if not settings.processor_parts_only:
+                self.processor = AutoProcessor.from_pretrained(
+                    settings.model,
+                    **self.revision_kwargs,
+                )
+            else:
+                loaders: list[tuple[str, Callable[[], Any]]] = [
+                    (
+                        "image processor",
+                        lambda: AutoImageProcessor.from_pretrained(
+                            settings.model,
+                            revision=settings.model_commit,
+                            trust_remote_code=False,
+                        ),
+                    ),
+                    (
+                        "video processor",
+                        lambda: AutoVideoProcessor.from_pretrained(
+                            settings.model,
+                            revision=settings.model_commit,
+                            trust_remote_code=False,
+                        ),
+                    ),
+                ]
+                for part_name, load in loaders:
+                    try:
+                        self.processor_parts.append(load())
+                    except (OSError, ValueError) as error:
+                        print(f"[yellow]No {part_name} saved: {error}[/]")
 
         # Fallback for tokenizers that don't declare a special pad token.
         if self.tokenizer.pad_token is None:
