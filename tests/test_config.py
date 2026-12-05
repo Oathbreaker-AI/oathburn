@@ -126,6 +126,23 @@ class ModelValidateInitOnlyTests(unittest.TestCase):
                 getattr(settings, name), Settings.model_fields[name].default
             )
 
+    def test_tokenizer_folder_settings_are_off_by_default(self) -> None:
+        settings = self.validate({"model": "model"}, "")
+        self.assertIsNone(settings.tokenizer_subfolder)
+        self.assertFalse(settings.processor_parts_only)
+
+    def test_tokenizer_folder_settings_from_values(self) -> None:
+        settings = self.validate(
+            {
+                "model": "model",
+                "tokenizer_subfolder": "tokenizer-compat",
+                "processor_parts_only": True,
+            },
+            "",
+        )
+        self.assertEqual(settings.tokenizer_subfolder, "tokenizer-compat")
+        self.assertTrue(settings.processor_parts_only)
+
     def test_keeps_top_level_tables_from_values(self) -> None:
         settings = self.validate(
             {"model": "model", "max_memory": {"0": "20GiB"}},

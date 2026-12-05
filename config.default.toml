@@ -24,6 +24,17 @@ quantization = "none"
 # Device map to pass to Accelerate when loading the model.
 device_map = "auto"
 
+# Folder of the model repository to load the tokenizer from. Some repositories
+# ship their own tokenizer as custom code and a standard copy in a folder of its
+# own (Qwen 4's "tokenizer-compat"); pointing here at that folder loads the
+# standard copy without running the repository's code.
+# tokenizer_subfolder = "tokenizer-compat"
+
+# For a multimodal model whose processor class is custom code (Qwen 4, for
+# example): save its image and video processors, which load as standard
+# classes, instead of the processor itself.
+processor_parts_only = false
+
 # Maximum memory to allocate per device.
 # max_memory = { "0" = "20GB", "cpu" = "64GB" }
 

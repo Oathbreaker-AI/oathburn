@@ -1461,6 +1461,8 @@ def run():
                                 model.tokenizer.save_pretrained(save_directory)
                                 if model.processor is not None:
                                     model.processor.save_pretrained(save_directory)
+                                for part in model.processor_parts:
+                                    part.save_pretrained(save_directory)
 
                             print(f"Model saved to [bold]{save_directory}[/].")
 
@@ -1719,6 +1721,12 @@ def run():
                                 )
                                 if model.processor is not None:
                                     model.processor.push_to_hub(
+                                        repo_id,
+                                        private=private,
+                                        token=token,
+                                    )
+                                for part in model.processor_parts:
+                                    part.push_to_hub(
                                         repo_id,
                                         private=private,
                                         token=token,
