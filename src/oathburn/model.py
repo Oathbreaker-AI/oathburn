@@ -189,9 +189,11 @@ class Model:
 
         # PreTrainedTokenizerBase is the "base class for all tokenizer backends"
         # according to the documentation.
-        tokenizer_kwargs = dict(self.revision_kwargs)
+        tokenizer_kwargs: dict[str, Any] = dict(self.revision_kwargs)
         if settings.tokenizer_subfolder is not None:
             tokenizer_kwargs["subfolder"] = settings.tokenizer_subfolder
+            # The folder is chosen so that no repository code runs: never ask.
+            tokenizer_kwargs["trust_remote_code"] = False
         self.tokenizer = cast(
             PreTrainedTokenizerBase,
             AutoTokenizer.from_pretrained(
@@ -217,13 +219,17 @@ class Model:
                     (
                         "image processor",
                         lambda: AutoImageProcessor.from_pretrained(
-                            settings.model, revision=settings.model_commit
+                            settings.model,
+                            revision=settings.model_commit,
+                            trust_remote_code=False,
                         ),
                     ),
                     (
                         "video processor",
                         lambda: AutoVideoProcessor.from_pretrained(
-                            settings.model, revision=settings.model_commit
+                            settings.model,
+                            revision=settings.model_commit,
+                            trust_remote_code=False,
                         ),
                     ),
                 ]
