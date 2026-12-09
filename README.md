@@ -40,7 +40,7 @@ oathburn Qwen/Qwen3-4B-Instruct-2507
 <p align="center">
   <a href="https://oathbreaker.ai/sign-up?utm_source=github&utm_medium=readme&utm_campaign=oathburn&utm_content=banner"><img src="https://raw.githubusercontent.com/Oathbreaker-AI/oathburn/master/docs/assets/oathburn-hosted-api.svg" width="100%" alt="No GPU? Call abliterated models by API: GLM-5.3, GLM-5.3 Flash, DeepSeek V4.1 Flash and Kimi K3.1 Pro on Oathbreaker's OpenAI-compatible API. Get an API key."></a>
   <br>
-  <sub>Don't want to run it yourself? Oathbreaker, the maintainer of Oathburn, serves abliterated models through an OpenAI-compatible API, from $0.40 per million input tokens. <a href="https://github.com/Oathbreaker-AI/oathburn#hosted-abliterated-models-the-oathbreaker-api">See models and prices</a>.</sub>
+  <sub>Don't want to run it yourself? Oathbreaker, the maintainer of Oathburn, serves abliterated models through an OpenAI-compatible API, from $0.40 per million input tokens. <a href="https://github.com/Oathbreaker-AI/oathburn#hosted-abliterated-models-the-oathbreaker-api">See models and prices</a>. No GPU for your own model? <a href="https://oathbreaker.ai/cloud?utm_source=github&utm_medium=readme&utm_campaign=oathburn&utm_content=banner_cloud">Oathbreaker Cloud</a> runs Oathburn on it for a fixed price, charged only if it works.</sub>
 </p>
 
 -----
@@ -195,6 +195,26 @@ New to abliterated models? Start with the
   <a href="https://oathbreaker.ai/pricing?utm_source=github&utm_medium=readme&utm_campaign=oathburn&utm_content=button"><img src="https://img.shields.io/badge/See%20pricing-%E2%86%92-322237?style=for-the-badge" alt="See pricing"></a>
 </p>
 
+### Run Oathburn on your own model without a GPU: Oathbreaker Cloud
+
+[Oathbreaker Cloud](https://oathbreaker.ai/cloud?utm_source=github&utm_medium=readme&utm_campaign=oathburn&utm_content=section_cloud)
+runs this tool on a public Hugging Face model for you and gives you back the
+modified weights (safetensors, plus a 4-bit GGUF when it converts) and a report
+of scores before and after. You ask from Claude, Claude Code or any MCP client
+connected to `https://oathbreaker.ai/mcp`: it quotes a fixed price first, and
+you're charged only if the run cuts the target behavior by at least half.
+
+| Size | Price |
+| --- | ---: |
+| up to 4.5B parameters | $19 |
+| up to 8.5B | $29 |
+| up to 15B | $49 |
+| Qwen 4 mixture-of-experts, up to 60B | $149 |
+
+<sub>As of December 2026. Models must be public, ungated, Apache-2.0 or MIT
+licensed, in safetensors and on the supported architecture list; the quote
+says yes or no for free. Presets: remove refusals, reduce slop, reduce
+sycophancy.</sub>
 
 ## Coming from Heretic
 
