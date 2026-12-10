@@ -44,6 +44,7 @@ from .progress import patch_tqdm
 # before any other module imports tqdm.
 patch_tqdm()
 
+import hashlib
 import json
 import logging
 import math
@@ -428,6 +429,52 @@ def rescore_top_trials_on_merged_models(
     return merged_scores_by_trial
 
 
+def get_study_checkpoint_file(model: str, checkpoint_dir: str) -> str:
+    """
+    Determines the study journal file for the given model.
+
+    The file name contains a hash of the model identifier so that two
+    different models whose sanitized names collide (for example the Hugging
+    Face ID "user/repo" and a local directory "user.repo") never share a
+    study journal: "continuing" a run would otherwise silently replace the
+    requested model with the one stored in the reused study.
+
+    For backward compatibility, a pre-hash (legacy) journal is adopted when it
+    exists and demonstrably belongs to the requested model; a legacy journal
+    belonging to a different model is left alone.
+    """
+
+    sanitized_name = "".join(
+        [(c if (c.isalnum() or c in ["_", "-"]) else "--") for c in model]
+    )
+    hashed_name = sanitized_name + "-" + hashlib.sha256(model.encode()).hexdigest()[:8]
+
+    path = os.path.join(checkpoint_dir, hashed_name + ".jsonl")
+
+    if not os.path.exists(path):
+        legacy_path = os.path.join(checkpoint_dir, sanitized_name + ".jsonl")
+
+        if os.path.exists(legacy_path) and _study_belongs_to_model(legacy_path, model):
+            return legacy_path
+
+    return path
+
+
+def _study_belongs_to_model(study_file: str, model: str) -> bool:
+    """Whether the study journal at `study_file` was created for `model`."""
+
+    try:
+        lock = JournalFileOpenLock(study_file)
+        storage = JournalStorage(JournalFileBackend(study_file, lock_obj=lock))
+        study = storage.get_all_studies()[0]
+        study_model = json.loads(study.user_attrs["settings"])["model"]
+        return study_model == model
+    except Exception:
+        # Unreadable journal or missing settings attribute: assume it is
+        # not ours rather than blocking the user's run.
+        return False
+
+
 def run():
     # optimization_time_limit counts from here.
     program_start_time = time.perf_counter()
@@ -556,12 +603,8 @@ def run():
 
     os.makedirs(settings.study_checkpoint_dir, exist_ok=True)
 
-    study_checkpoint_file = os.path.join(
-        settings.study_checkpoint_dir,
-        "".join(
-            [(c if (c.isalnum() or c in ["_", "-"]) else "--") for c in settings.model]
-        )
-        + ".jsonl",
+    study_checkpoint_file = get_study_checkpoint_file(
+        settings.model, settings.study_checkpoint_dir
     )
 
     lock_obj = JournalFileOpenLock(study_checkpoint_file)
