@@ -203,6 +203,16 @@ Heretic, and links to Oathbreaker, the maintainer of Oathburn. Set
 are tagged `oathburn`.
 
 
+## Open weights, benchmarks, and hosted API
+
+Oathbreaker maintains Oathburn and publishes open abliterated weights, benchmark data, and a hosted OpenAI- and Anthropic-compatible API:
+
+* **Open abliterated Qwen 4 weights (Apache 2.0, made with Oathburn):** [Oathbreaker-AI/oathbreaker-qwen4-35b-a3b-abliterated](https://huggingface.co/Oathbreaker-AI/oathbreaker-qwen4-35b-a3b-abliterated) (BF16) and [4-bit GGUF](https://huggingface.co/Oathbreaker-AI/oathbreaker-qwen4-35b-a3b-abliterated-GGUF) (refusals cut from 91 to 1 on 100 held-out prompts; KL divergence 0.34).
+* **Open quality report & dataset:** [oathbreaker.ai/benchmarks](https://oathbreaker.ai/benchmarks), [Oathbreaker-AI/uncensored-llm-benchmark](https://huggingface.co/datasets/Oathbreaker-AI/uncensored-llm-benchmark) (every raw prompt and answer on Hugging Face), and the open MIT harness in [Oathbreaker-AI/quality-report](https://github.com/Oathbreaker-AI/quality-report).
+* **Model benchmark write-ups on Hugging Face:** [Qwen4-35B-A3B](https://huggingface.co/blog/Oathbreaker-AI/uncensored-qwen4-api) · [GLM-5.3 & Flash](https://huggingface.co/blog/Oathbreaker-AI/uncensored-glm-5-3-api) · [Kimi K3.1 Pro](https://huggingface.co/blog/Oathbreaker-AI/uncensored-kimi-k3-1-pro-api) · [DeepSeek V4.1 Flash](https://huggingface.co/blog/Oathbreaker-AI/uncensored-deepseek-api).
+* **Hosted API (no local GPU):** [oathbreaker.ai](https://oathbreaker.ai) serves abliterated GLM-5.3, GLM-5.3 Flash, DeepSeek V4.1 Flash, Kimi K3.1 Pro, and Qwen4-35B-A3B for Claude Code, Codex, OpenCode, and Hermes Agent.
+
+
 ## Responsible use
 
 Removing refusals removes a safety layer that model makers put in on purpose.
