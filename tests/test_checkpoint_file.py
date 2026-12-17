@@ -7,9 +7,9 @@ import os
 import tempfile
 import unittest
 
-from optuna.study import create_study
 from optuna.storages import JournalStorage
 from optuna.storages.journal import JournalFileBackend, JournalFileOpenLock
+from optuna.study import create_study
 
 from oathburn.main import get_study_checkpoint_file
 
