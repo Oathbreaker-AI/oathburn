@@ -2,6 +2,16 @@
 
 ## Unreleased (2.3.0)
 
+### Study journal file names
+
+- Study journal file names now end in a short hash of the model identifier, so
+  two models whose sanitized names collide (for example the Hugging Face ID
+  `user/repo` and a local directory `user.repo`) no longer share a journal:
+  continuing a run used to silently replace the requested model with the one
+  stored in the reused study. Existing journals are still found and resumed
+  when they belong to the requested model; a journal belonging to a different
+  model is left untouched.
+
 ### Models with custom tokenizer code (Qwen 4)
 
 - `tokenizer_subfolder`: loads the tokenizer from a folder of the model
