@@ -2,6 +2,16 @@
 
 ## Unreleased (2.3.0)
 
+### Model loading and dtype fallback
+
+- Model loading now stops trying remaining dtypes when a failure does not depend
+  on dtype (such as missing dependencies, missing or gated Hugging Face
+  repositories, unrecognized model architectures, or declined
+  `trust_remote_code`).
+- When model loading fails, the raised exception now lists each attempted dtype
+  and its formatted error reason instead of discarding them, while preserving
+  the underlying exception cause.
+
 ### Study journal file names
 
 - Study journal file names now end in a short hash of the model identifier, so
