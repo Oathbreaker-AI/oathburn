@@ -133,22 +133,23 @@ Oathburn is free and runs on your own hardware, but a run needs a capable GPU,
 and the largest open-weight models need far more GPU memory than a workstation
 has. If you'd rather just use an abliterated model,
 [Oathbreaker](https://oathbreaker.ai/?utm_source=github&utm_medium=readme&utm_campaign=oathburn&utm_content=section),
-the team that maintains Oathburn, serves abliterated versions of GLM-5.3,
-DeepSeek V4.1 Flash, Kimi K3.1 Pro and Qwen4-35B-A3B through an OpenAI-compatible API.
+the team that maintains Oathburn, serves abliterated versions of GLM-5.4,
+GLM-5.3, DeepSeek V4.1 Flash, Kimi K3.1 Pro and Qwen4-35B-A3B through an
+OpenAI-compatible API.
 There's nothing to deploy, you pay per token from prepaid credit, and every
 request helps fund Oathburn's maintenance.
 
 | Model | Model ID | Input | Cached input | Output |
 | --- | --- | ---: | ---: | ---: |
+| GLM-5.4 Abliterated | `oathbreaker-glm-5.4` | $3.00 | $0.30 | $4.00 |
 | GLM-5.3 Abliterated | `oathbreaker-glm-5.3` | $3.00 | $0.30 | $4.00 |
 | GLM-5.3 Flash Abliterated | `oathbreaker-glm-5.3-flash` | $0.40 | $0.05 | $1.20 |
-| DeepSeek V4.1 Flash Abliterated | `oathbreaker-deepseek-v4.1-flash` | $0.40 | $0.05 | $1.20 |
 | DeepSeek V4.1 Flash Abliterated, Fast | `oathbreaker-deepseek-v4.1-flash-fast` | $0.50 | $0.05 | $1.50 |
 | DeepSeek V4.1 Flash 1214 Abliterated | `oathbreaker-deepseek-v4.1-flash-1214` | $0.40 | $0.05 | $1.20 |
 | Kimi K3.1 Pro Abliterated | `oathbreaker-kimi-k3.1-pro` | $4.50 | $0.45 | $7.00 |
 | Qwen4-35B-A3B Abliterated | `oathbreaker-qwen4-35b-a3b` | $0.16 | $0.02 | $0.48 |
 
-<sub>USD per million tokens at standard rates, as of December 17, 2026. Members pay
+<sub>USD per million tokens at standard rates, as of December 24, 2026. Members pay
 25% less on every model. Current prices are on the
 [pricing page](https://oathbreaker.ai/pricing?utm_source=github&utm_medium=readme&utm_campaign=oathburn&utm_content=pricing).</sub>
 
