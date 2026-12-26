@@ -157,7 +157,7 @@ request helps fund Oathburn's maintenance.
 
 1. [Create an account](https://oathbreaker.ai/sign-up?utm_source=github&utm_medium=readme&utm_campaign=oathburn&utm_content=section)
    and add credit: pay as you go from $5, or take the Builder plan, $20 a month
-   with $21 of credit at member rates.
+   with $20 of credit at member rates.
 2. Create an API key in your console.
 3. Point any OpenAI-compatible client at `https://oathbreaker.ai/v1`:
 
@@ -323,10 +323,10 @@ are tagged `oathburn`.
 Oathbreaker maintains Oathburn and publishes open abliterated weights, benchmark data, and a hosted OpenAI-, Responses-, and Anthropic-compatible API across 7 abliterated models (up to 1M context, inline base64 vision input on 6 of 7 models, and automatic prefix caching from `$0.02/M` cached input):
 
 * **Open abliterated Qwen 4 weights (Apache 2.0, made with Oathburn):** [Oathbreaker-AI/oathbreaker-qwen4-35b-a3b-abliterated](https://huggingface.co/Oathbreaker-AI/oathbreaker-qwen4-35b-a3b-abliterated) (BF16) and [4-bit GGUF](https://huggingface.co/Oathbreaker-AI/oathbreaker-qwen4-35b-a3b-abliterated-GGUF) (refusals cut from 91 to 1 on 100 held-out prompts; KL divergence 0.34).
-* **Open quality report & dataset (Dec 2026 — 0/626 OR-Bench-Hard refusals, 91/91 tool checks, 126/126 agent tasks across all 7 models vs 13–38% refusals on originals):** [oathbreaker.ai/benchmarks](https://oathbreaker.ai/benchmarks), [Oathbreaker-AI/uncensored-llm-benchmark](https://huggingface.co/datasets/Oathbreaker-AI/uncensored-llm-benchmark) (every raw prompt and answer on Hugging Face), and the open MIT harness in [Oathbreaker-AI/quality-report](https://github.com/Oathbreaker-AI/quality-report).
+* **Open quality report & dataset (Dec 2026 — 0/626 OR-Bench-Hard refusals, 91/91 tool checks, 126/126 agent tasks across the 7 models tested vs 13–38% refusals on originals):** [oathbreaker.ai/benchmarks](https://oathbreaker.ai/benchmarks), [Oathbreaker-AI/uncensored-llm-benchmark](https://huggingface.co/datasets/Oathbreaker-AI/uncensored-llm-benchmark) (every raw prompt and answer on Hugging Face), and the open MIT harness in [Oathbreaker-AI/quality-report](https://github.com/Oathbreaker-AI/quality-report).
 * **Model benchmark write-ups on Hugging Face:** [Benchmark Hub](https://huggingface.co/blog/Oathbreaker-AI/uncensored-llm-benchmark-december-2026) · [Kimi K3.1 Pro](https://huggingface.co/blog/Oathbreaker-AI/uncensored-kimi-k3-1-pro-api) · [DeepSeek V4.1 Flash 1214](https://huggingface.co/blog/Oathbreaker-AI/uncensored-deepseek-v4-1-flash-1214-api) · [DeepSeek V4.1 Flash](https://huggingface.co/blog/Oathbreaker-AI/uncensored-deepseek-api) · [GLM-5.3 & Flash](https://huggingface.co/blog/Oathbreaker-AI/uncensored-glm-5-3-api) · [Qwen4-35B-A3B](https://huggingface.co/blog/Oathbreaker-AI/uncensored-qwen4-api).
 * **Guides & comparisons:** [Uncensored LLM API providers compared](https://huggingface.co/blog/Oathbreaker-AI/uncensored-llm-api-providers-compared) · [abliteration.ai alternative](https://oathbreaker.ai/compare/abliteration-ai-alternative) · [Cybersecurity & red-teaming API guide](https://oathbreaker.ai/guides/cybersecurity-red-teaming-api) ([HF write-up](https://huggingface.co/blog/Oathbreaker-AI/abliterated-llm-api-cybersecurity-red-teaming)) · [Free uncensored AI API credits](https://huggingface.co/blog/Oathbreaker-AI/free-uncensored-ai-api-credits-abliterated-models).
-* **Hosted API (no local GPU):** [oathbreaker.ai](https://oathbreaker.ai) serves abliterated GLM-5.3, GLM-5.3 Flash, DeepSeek V4.1 Flash (including pinned 1214), Kimi K3.1 Pro, and Qwen4-35B-A3B for Claude Code, Codex, OpenCode, and Hermes Agent.
+* **Hosted API (no local GPU):** [oathbreaker.ai](https://oathbreaker.ai) serves abliterated GLM-5.4, GLM-5.3, GLM-5.3 Flash, DeepSeek V4.1 Flash (including pinned 1214), Kimi K3.1 Pro, and Qwen4-35B-A3B for Claude Code, Codex, OpenCode, and Hermes Agent.
 
 
 ## Responsible use
