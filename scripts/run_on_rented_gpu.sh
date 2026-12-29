@@ -53,6 +53,8 @@ nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader |
 
 export HF_HOME=/workspace/hf HF_XET_HIGH_PERFORMANCE=1 HF_HUB_DISABLE_TELEMETRY=1
 export PYTHONUNBUFFERED=1
+# PyTorch would start a thread for every core of the host, not of this machine.
+export OMP_NUM_THREADS="${RUNPOD_CPU_COUNT:-8}"
 
 setup() {
     set -e

@@ -198,8 +198,12 @@ class Direct(Modifier[Parameters]):
         positions = self.settings.positions
 
         print("* Obtaining residuals for reference prompts...")
+        reference_residuals = model.get_residuals_batched(
+            prompts["reference"], positions=positions
+        )
         common_directions = get_common_directions(
-            model.get_residuals_batched(prompts["reference"], positions=positions),
+            # Residuals are on the CPU by default, where this takes very long.
+            reference_residuals.to(model.model.device),
             self.settings.common_directions,
         )
         print("* Obtaining residual mean for answered prompts...")

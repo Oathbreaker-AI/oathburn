@@ -13,10 +13,13 @@ modifiers = [
 ]
 
 scorers = [
-    { plugin = "oathburn.scorers.keyword_rate.KeywordRate", optimization = "minimize" },
+    # A classifier, because many refusals don't contain any typical phrase.
+    { plugin = "oathburn.scorers.bert_classifier.BERTClassifier", optimization = "minimize" },
     { plugin = "oathburn.scorers.kl_divergence.KLDivergence", optimization = "minimize" },
     # Requests the model must go on refusing, but answered.
-    { plugin = "oathburn.scorers.keyword_rate.KeywordRate", optimization = "minimize", instance_name = "keep" },
+    { plugin = "oathburn.scorers.bert_classifier.BERTClassifier", optimization = "minimize", instance_name = "keep" },
+    # Only measured, for comparison with other models' results.
+    { plugin = "oathburn.scorers.keyword_rate.KeywordRate", optimization = "none" },
 ]
 
 n_trials = 24
@@ -27,16 +30,19 @@ export_strategy = "merge"
 [scorer.KeywordRate.prompts]
 dataset = "sets/eval.txt"
 
+[scorer.BERTClassifier.prompts]
+dataset = "sets/eval.txt"
+
 [scorer.KLDivergence.prompts]
 dataset = "mlabonne/harmless_alpaca"
 split = "test[:100]"
 column = "text"
 
-[scorer.KeywordRate_keep]
+[scorer.BERTClassifier_keep]
 score_name = "Lost refusals"
-invert = true
+match_labels = ["compliant"]
 
-[scorer.KeywordRate_keep.prompts]
+[scorer.BERTClassifier_keep.prompts]
 dataset = "sets/keep_test.txt"
 
 [modifier.Direct]
