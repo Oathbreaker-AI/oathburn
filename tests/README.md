@@ -115,6 +115,18 @@ This time the tests *should* **PASS** because we added the new hashes which are 
 >
 > For example, `SHA256SUMS.ci2` and `SHA256SUMS.ci3` files.
 
+### Models that need newer libraries
+
+The folders in `tests/newer-libraries` hold tests for models that the locked version of transformers doesn't know yet *(e.g. Qwen 4)*. They run on the library versions pinned in `tests/newer-libraries/requirements.txt`, in a GitHub CI job of their own:
+
+```bash
+uv sync --all-extras --dev
+uv pip install -r tests/newer-libraries/requirements.txt
+UV_NO_SYNC=1 uv run tests/run_tests.py tests/newer-libraries
+```
+
+A plain `uv sync` puts the locked versions back afterwards.
+
 ## 2. Unit tests
 
 The unit tests are written with Python's built-in `unittest` framework.

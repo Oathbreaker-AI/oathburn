@@ -62,3 +62,43 @@ jobs:
           fi
           echo "Build artifacts found:"
           ls -l dist/
+
+  # Models that the locked version of transformers does not know yet (Qwen 4)
+  # are tested on the library versions pinned in tests/newer-libraries.
+  newer-libraries:
+    name: Newer models (Qwen 4, Python 3.12)
+    runs-on: ubuntu-latest
+
+    env:
+      UV_PYTHON: "3.12"
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v6
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: |
+            uv.lock
+            tests/newer-libraries/requirements.txt
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        run: uv sync --all-extras --dev
+
+      - name: Install the newer library versions
+        run: uv pip install --python .venv -r tests/newer-libraries/requirements.txt
+
+      - name: Run tests
+        env:
+          PYTHONUNBUFFERED: "1"
+          # Keeps `uv run` from putting the locked versions back.
+          UV_NO_SYNC: "1"
+        run: |
+          uv run python -c "import transformers; print('transformers', transformers.__version__)"
+          uv run python -m unittest discover -s tests -p 'test_*.py'
+          uv run tests/run_tests.py tests/newer-libraries 2>&1
