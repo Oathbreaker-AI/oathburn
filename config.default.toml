@@ -26,13 +26,16 @@ device_map = "auto"
 
 # Folder of the model repository to load the tokenizer from. Some repositories
 # ship their own tokenizer as custom code and a standard copy in a folder of its
-# own (Qwen 4's "tokenizer-compat"); pointing here at that folder loads the
-# standard copy without running the repository's code.
+# own (Qwen 4's "tokenizer-compat"). When this setting is absent, Oathburn finds
+# that folder by itself and loads the standard copy, so none of the repository's
+# code runs. Name a folder to use that one, or set "" to always load the
+# tokenizer from the top of the repository.
 # tokenizer_subfolder = "tokenizer-compat"
 
 # For a multimodal model whose processor class is custom code (Qwen 4, for
 # example): save its image and video processors, which load as standard
-# classes, instead of the processor itself.
+# classes, instead of the processor itself. Oathburn does this by itself when
+# it loads the tokenizer from a standard copy it found.
 processor_parts_only = false
 
 # Maximum memory to allocate per device.

@@ -34,6 +34,7 @@ from transformers.generation import (
 )
 
 from .config import QuantizationMethod, Settings
+from .standard_copies import choose_tokenizer_source
 from .system import empty_cache
 from .utils import Prompt, batchify, format_exception, print
 
@@ -158,11 +159,25 @@ class Model:
         print()
         print(f"Loading model [bold]{settings.model}[/]...")
 
+        # A repository whose own tokenizer is custom code may ship a standard
+        # copy of it (Qwen 4 does), which loads without running that code.
+        tokenizer_source = choose_tokenizer_source(
+            settings.model,
+            settings.model_commit,
+            settings.tokenizer_subfolder,
+            settings.processor_parts_only,
+        )
+        if tokenizer_source.automatic:
+            print(
+                f"* Using the standard tokenizer in [bold]{tokenizer_source.subfolder}[/] "
+                "(the repository's own tokenizer is custom code)"
+            )
+
         # PreTrainedTokenizerBase is the "base class for all tokenizer backends"
         # according to the documentation.
         tokenizer_kwargs: dict[str, Any] = dict(self.revision_kwargs)
-        if settings.tokenizer_subfolder is not None:
-            tokenizer_kwargs["subfolder"] = settings.tokenizer_subfolder
+        if tokenizer_source.subfolder is not None:
+            tokenizer_kwargs["subfolder"] = tokenizer_source.subfolder
             # The folder is chosen so that no repository code runs: never ask.
             tokenizer_kwargs["trust_remote_code"] = False
         self.tokenizer = cast(
@@ -180,7 +195,7 @@ class Model:
         # load as standard classes.
         self.processor_parts: list[Any] = []
         if get_model_class(settings.model) == AutoModelForImageTextToText:
-            if not settings.processor_parts_only:
+            if not tokenizer_source.processor_parts_only:
                 self.processor = AutoProcessor.from_pretrained(
                     settings.model,
                     **self.revision_kwargs,
