@@ -3,6 +3,7 @@
 # Modified for Oathburn by Formacha LLC (Oathbreaker), 2026-11-28 onward. See NOTICE.
 
 import os
+import re
 from enum import Enum
 from typing import Any, Literal, TypeAlias
 
@@ -94,6 +95,33 @@ class SingleDatasetSpecification(BaseModel):
         default=None,
         description="Column in the dataset that contains the prompts. Required for datasets, ignored for plain text files.",
     )
+
+    include_pattern: str | None = Field(
+        default=None,
+        description=(
+            "Regular expression (case insensitive). Only prompts it matches are used. "
+            "Applied after the split."
+        ),
+    )
+
+    exclude_pattern: str | None = Field(
+        default=None,
+        description=(
+            "Regular expression (case insensitive). Prompts it matches are left out. "
+            "Applied after the split."
+        ),
+    )
+
+    @field_validator("include_pattern", "exclude_pattern")
+    @classmethod
+    def validate_pattern(cls, value: str | None) -> str | None:
+        if value is not None:
+            try:
+                re.compile(value)
+            except re.error as error:
+                raise ValueError(f"invalid regular expression: {error}") from error
+
+        return value
 
     prefix: str = Field(
         default="",

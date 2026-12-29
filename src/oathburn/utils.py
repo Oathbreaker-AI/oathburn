@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import tempfile
 import traceback
 from collections.abc import Iterator
@@ -243,6 +244,14 @@ def _load_prompts_single(
             )
 
         prompts = list(dataset[specification.column])
+
+    if specification.include_pattern is not None:
+        pattern = re.compile(specification.include_pattern, re.IGNORECASE)
+        prompts = [prompt for prompt in prompts if pattern.search(prompt)]
+
+    if specification.exclude_pattern is not None:
+        pattern = re.compile(specification.exclude_pattern, re.IGNORECASE)
+        prompts = [prompt for prompt in prompts if not pattern.search(prompt)]
 
     if specification.prefix:
         prompts = [f"{specification.prefix} {prompt}" for prompt in prompts]

@@ -69,6 +69,7 @@ Oathbreaker = "https://oathbreaker.ai"
 
 [project.scripts]
 oathburn = "oathburn.main:main"
+oathburn-checkpoint = "oathburn.checkpoint:main"
 
 [build-system]
 requires = ["uv_build>=0.12.21,<0.13.0"]
