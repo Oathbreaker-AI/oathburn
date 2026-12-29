@@ -1876,7 +1876,7 @@ wheels = [
 
 [[package]]
 name = "oathburn"
-version = "2.2.0rc2"
+version = "2.3.0"
 source = { editable = "." }
 dependencies = [
     { name = "accelerate" },

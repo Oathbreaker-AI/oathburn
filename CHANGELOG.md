@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (2.3.0)
+## Oathburn 2.3.0
 
 ### Python 3.11 or newer
 
@@ -66,19 +66,23 @@ are taken from there, with their authors in the Git history:
   when they belong to the requested model; a journal belonging to a different
   model is left untouched.
 
-### Models with custom tokenizer code (Qwen 4)
+### Qwen 4 and other models with custom tokenizer code
 
-- `tokenizer_subfolder`: loads the tokenizer from a folder of the model
-  repository, such as Qwen 4's `tokenizer-compat`, whose standard tokenizer
-  needs no code from the repository. Off by default.
-- `processor_parts_only`: for a multimodal model whose processor class is
-  custom code, saves its image and video processors (standard classes) instead
-  of the processor. Off by default.
+- Qwen 4 loads like any other model, with no extra settings:
+  `oathburn Qwen/Qwen4-35B-A3B`. Its repository ships its tokenizer as Python
+  code next to a standard copy in `tokenizer-compat`. Oathburn finds that copy
+  by itself and loads it, and saves the image and video processors (standard
+  classes) in place of the processor, so none of the repository's code runs.
+- `tokenizer_subfolder` names the folder to load the tokenizer from when you
+  want to choose it yourself; an empty string keeps the top of the repository.
+  `processor_parts_only` saves the standard parts of a processor whose class is
+  custom code. A configuration that sets them works as before.
 - Allows `huggingface-hub` 2.x, which transformers 5.26 (the first release
-  with Qwen 4) requires. Tested with transformers 5.26.0, huggingface-hub
-  2.6.0 and datasets 5.2.0; the unit tests pass, and a run on
-  `tiny-random/qwen4-moe` with both settings above loads, modifies and saves
-  the model.
+  with Qwen 4) requires.
+- Qwen 4 is part of the checks: two end-to-end tests on
+  `tiny-random/qwen4-moe`, one with the default method and one with ARA, run
+  with the unit tests on transformers 5.26.0 and huggingface-hub 2.6.0
+  (`tests/newer-libraries`).
 
 ### Stopping a run early
 

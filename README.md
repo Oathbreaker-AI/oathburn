@@ -112,6 +112,12 @@ When it finishes, you can save the model, upload it to Hugging Face, chat with
 it to see how well it works, run standard benchmarks on it, or any combination
 of those.
 
+Some repositories ship their tokenizer as Python code next to a standard copy,
+as Qwen 4 does in its `tokenizer-compat` folder. Oathburn finds the standard
+copy by itself and loads it, so `oathburn Qwen/Qwen4-35B-A3B` works like any
+other model and no code from the model's repository runs on your machine.
+Qwen 4 needs transformers 5.26 or newer.
+
 To run without prompts, for example in a script or on a rented GPU, set
 `trial_index`, `model_action = "save"`, `save_directory`, `export_strategy` and
 `checkpoint_action`. `progress_file` and `report_file` write machine-readable
