@@ -174,6 +174,35 @@ class ModifierTests(unittest.TestCase):
         )
 
 
+class RangeTests(unittest.TestCase):
+    def test_parameters_come_from_the_ranges(self) -> None:
+        modifier = make_modifier()
+        modifier.settings = Settings(
+            strength_range=(3, 3),
+            first_layer_range=(0.1, 0.1),
+            last_layer_range=(0.8, 0.8),
+            keep_strength_range=(0, 0),
+        )
+        modifier.keep_vectors = {(0, "attn.o_proj", 0): torch.zeros(1)}
+        model = SimpleNamespace(get_layers=lambda: range(41))
+        trial = SimpleNamespace(suggest_float=lambda name, low, high: high)
+
+        parameters = modifier.suggest_parameters(
+            cast(Any, SimpleNamespace(get_model=lambda: model)), cast(Any, trial)
+        )
+
+        self.assertEqual(parameters, Parameters(3, 4, 32, 0))
+
+    def test_rejects_ranges_that_make_no_sense(self) -> None:
+        for ranges, message in (
+            ({"strength_range": (2, 1)}, "strength_range must start"),
+            ({"first_layer_range": (0.5, 0.8)}, "must end before"),
+            ({"last_layer_range": (0.8, 1.2)}, "beyond 1"),
+        ):
+            with self.subTest(ranges), self.assertRaisesRegex(ValidationError, message):
+                Settings(**cast(Any, ranges))
+
+
 class PromptPatternTests(unittest.TestCase):
     def load(self, **patterns: str) -> list[str]:
         with tempfile.TemporaryDirectory() as directory:

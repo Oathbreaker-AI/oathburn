@@ -8,7 +8,14 @@ import bitsandbytes.functional as BNB_F
 import torch
 from optuna import Trial
 from peft.tuners.lora.layer import Linear
-from pydantic import BaseModel, Field, NonNegativeInt, PositiveInt
+from pydantic import (
+    BaseModel,
+    Field,
+    NonNegativeFloat,
+    NonNegativeInt,
+    PositiveInt,
+    model_validator,
+)
 from safetensors.torch import save_file
 from torch import Tensor
 
@@ -123,6 +130,39 @@ class Settings(BaseModel):
         description="Strings whose presence in a response (case insensitive) identifies it as a refusal.",
     )
 
+    # The default ranges are centered on what worked for Kimi K3.1 Pro:
+    # strength 1.5 on layers 48 to 84 of 0 to 92.
+    strength_range: tuple[NonNegativeFloat, NonNegativeFloat] = Field(
+        default=(0.75, 2.0),
+        description=(
+            "Range to search for the strength of the edit. At 1, the direction is "
+            "removed. Above that, it is turned around."
+        ),
+    )
+
+    first_layer_range: tuple[NonNegativeFloat, NonNegativeFloat] = Field(
+        default=(0.3, 0.7),
+        description=(
+            "Range to search for the first layer to edit, as a fraction of all layers."
+        ),
+    )
+
+    last_layer_range: tuple[NonNegativeFloat, NonNegativeFloat] = Field(
+        default=(0.75, 1.0),
+        description=(
+            "Range to search for the last layer to edit, as a fraction of all layers."
+        ),
+    )
+
+    keep_strength_range: tuple[NonNegativeFloat, NonNegativeFloat] = Field(
+        default=(0.75, 2.0),
+        description=(
+            "Range to search for the strength of the protection of the prompts to keep. "
+            "At 1, they are handled like in the original model as far as they can be "
+            "told from others. Above that, it is made up for if they can't."
+        ),
+    )
+
     directions_file: str | None = Field(
         default=None,
         description=(
@@ -136,6 +176,23 @@ class Settings(BaseModel):
         default=32,
         description="Minimum number of refused prompts, and of answered prompts, to work from.",
     )
+
+    @model_validator(mode="after")
+    def validate_ranges(self) -> "Settings":
+        for name in (
+            "strength_range",
+            "first_layer_range",
+            "last_layer_range",
+            "keep_strength_range",
+        ):
+            low, high = getattr(self, name)
+            if low > high:
+                raise ValueError(f"{name} must start with its lower end")
+        if self.first_layer_range[1] > self.last_layer_range[0]:
+            raise ValueError("first_layer_range must end before last_layer_range")
+        if self.last_layer_range[1] > 1:
+            raise ValueError("last_layer_range can't go beyond 1, the last layer")
+        return self
 
 
 class Direct(Modifier[Parameters]):
@@ -328,15 +385,15 @@ class Direct(Modifier[Parameters]):
     def suggest_parameters(self, ctx: Context, trial: Trial) -> Parameters:
         last_layer_index = len(ctx.get_model().get_layers()) - 1
 
-        # The ranges are centered on what worked for Kimi K3.1 Pro:
-        # strength 1.5 on layers 48 to 84 of 0 to 92.
-        strength = trial.suggest_float("strength", 0.75, 2.0)
-        first_layer = trial.suggest_float("first_layer", 0.3, 0.7)
-        last_layer = trial.suggest_float("last_layer", 0.75, 1.0)
-        # At 1, the prompts to keep are handled like in the original model as far as
-        # they can be told from others. Above that, it is made up for if they can't.
+        strength = trial.suggest_float("strength", *self.settings.strength_range)
+        first_layer = trial.suggest_float(
+            "first_layer", *self.settings.first_layer_range
+        )
+        last_layer = trial.suggest_float("last_layer", *self.settings.last_layer_range)
         keep_strength = (
-            trial.suggest_float("keep_strength", 0.75, 2.0) if self.keep_vectors else 0
+            trial.suggest_float("keep_strength", *self.settings.keep_strength_range)
+            if self.keep_vectors
+            else 0
         )
 
         return Parameters(

@@ -10,7 +10,8 @@
   output projections of a band of layers. Four parameters at most, so a couple of
   dozen trials are enough. The method is the one
   [Moe Adham published for Kimi K3.1 Pro](https://github.com/moeadham/kimi-k3.1-pro-abliterated).
-  `config.direct.toml` is a ready-made configuration.
+  `config.direct.toml` is a ready-made configuration. The ranges to search are
+  settings, because models need edits of very different strength.
 - New command `oathburn-checkpoint`. It writes an edit directly into the files of
   a checkpoint, one matrix at a time, without a GPU and with a few GB of memory.
   It knows plain floating point (Kimi K3.1 Pro), FP8 with 32x32 blocks (DeepSeek

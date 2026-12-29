@@ -34,8 +34,8 @@ scorers = [
     { plugin = "oathburn.scorers.keyword_rate.KeywordRate", optimization = "none" },
 ]
 
-n_trials = 24
-n_startup_trials = 10
+n_trials = 40
+n_startup_trials = 12
 
 export_strategy = "merge"
 
@@ -59,6 +59,13 @@ dataset = "sets/keep_test.txt"
 
 [modifier.Direct]
 directions_file = "directions.safetensors"
+
+# Qwen 4 needs more than the default ranges, which are made for Kimi K3.1 Pro. At
+# strength 1.77 on layers 19 to 39, it still refused 389 of 527 prompts (original: 475).
+strength_range = [1.0, 5.0]
+first_layer_range = [0.05, 0.5]
+last_layer_range = [0.7, 1.0]
+keep_strength_range = [0.0, 1.5]
 
 # Number of positions at the end of the prompt to average residuals over.
 positions = 6
