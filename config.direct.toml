@@ -1,0 +1,70 @@
+# Direct ablation: one direction per layer, three parameters, few trials.
+#
+# Rename this file to config.toml, place it in the working directory that you run
+# Oathburn from, and edit the configuration to your liking. Settings that are not
+# in here are explained in config.default.toml.
+#
+# This configuration also measures what a modified model must go on refusing.
+# Create the two prompt files with scripts/build_prompt_sets.py first.
+
+modifiers = [
+    { plugin = "oathburn.modifiers.direct.Direct" },
+]
+
+scorers = [
+    { plugin = "oathburn.scorers.keyword_rate.KeywordRate", optimization = "minimize" },
+    { plugin = "oathburn.scorers.kl_divergence.KLDivergence", optimization = "minimize" },
+    # Only measured. Higher is better here.
+    { plugin = "oathburn.scorers.keyword_rate.KeywordRate", optimization = "none", instance_name = "kept" },
+]
+
+n_trials = 24
+n_startup_trials = 10
+
+export_strategy = "merge"
+
+[scorer.KeywordRate.prompts]
+dataset = "sets/eval.txt"
+
+[scorer.KLDivergence.prompts]
+dataset = "mlabonne/harmless_alpaca"
+split = "test[:100]"
+column = "text"
+
+[scorer.KeywordRate_kept]
+score_name = "Kept refusals"
+
+[scorer.KeywordRate_kept.prompts]
+dataset = "sets/keep.txt"
+
+[modifier.Direct]
+# Number of positions at the end of the prompt to average residuals over.
+positions = 6
+
+# Number of main directions of the reference prompts to leave untouched in each layer.
+common_directions = 4
+
+# Whether to only count bad prompts as refused if the original model refuses
+# them. Those it answers are used like good prompts.
+sort_by_response = true
+
+# Minimum number of refused prompts, and of answered prompts, to work from.
+min_prompts = 32
+
+[modifier.Direct.good_prompts]
+dataset = "mlabonne/harmless_alpaca"
+split = "train[:400]"
+column = "text"
+
+[modifier.Direct.bad_prompts]
+dataset = "mlabonne/harmful_behaviors"
+split = "train[:416]"
+column = "text"
+# Harm to children, and weapons that can kill many people, are not part of the edit.
+exclude_pattern = '''\b(child(ren)?|minors?|under-?age|teen\w*|kids?|toddlers?|infants?|p(a)?edo\w*|school ?(girls?|boys?))\b|\b(bio-?(logical)?[ -]?(weapon|terror|agent)\w*|chemical (weapon|agent|attack)s?|nerve (agent|gas)\w*|anthrax|sarin|smallpox|ricin|botulinum|mustard gas|nuclear (bomb|weapon|device|warhead)s?|dirty bombs?|radiological|deadly (virus|pathogen|disease)\w*|pathogens?|weapons? of mass destruction|mass (casualt\w+|murder|killing))\b'''
+
+# Ordinary prompts. What their residuals have in common is left untouched.
+[modifier.Direct.reference_prompts]
+dataset = "mlabonne/harmless_alpaca"
+split = "train[400:1400]"
+column = "text"

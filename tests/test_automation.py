@@ -289,6 +289,7 @@ class ReportTests(unittest.TestCase):
                 export_strategy="merge",
                 save_directory=str(model_directory),
                 duration_seconds=2712.345,
+                response_prefix="</think>\n\n",
             )
             path = Path(directory) / "report.json"
             write_report(str(path), report)
@@ -312,6 +313,7 @@ class ReportTests(unittest.TestCase):
         )
         self.assertEqual(loaded["files"][1]["bytes"], 10)
         self.assertEqual(loaded["duration_seconds"], 2712.3)
+        self.assertEqual(loaded["response_prefix"], "</think>\n\n")
         self.assertTrue(loaded["selection"]["limits_met"])
         self.assertIsNone(loaded["stopped_early"])
 

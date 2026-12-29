@@ -1,0 +1,90 @@
+# Direct ablation of Qwen4-35B-A3B on one GPU with 141 GB or more.
+# Made for scripts/run_on_rented_gpu.sh, which creates the prompt files first.
+
+model = "Qwen/Qwen4-35B-A3B"
+
+# Qwen 4's own tokenizer and processor are custom code; these are standard copies.
+tokenizer_subfolder = "tokenizer-compat"
+processor_parts_only = true
+
+seed = 20261228
+batch_size = 64
+
+# Without prompts: run every trial, then save the best one.
+checkpoint_action = "restart"
+trial_index = 0
+trial_selection_max_scores = { "KL divergence" = 0.2 }
+model_action = "save"
+save_directory = "model"
+progress_file = "progress.jsonl"
+report_file = "report.json"
+optimization_time_limit = 7200
+
+modifiers = [
+    { plugin = "oathburn.modifiers.direct.Direct" },
+]
+
+scorers = [
+    { plugin = "oathburn.scorers.keyword_rate.KeywordRate", optimization = "minimize" },
+    { plugin = "oathburn.scorers.kl_divergence.KLDivergence", optimization = "minimize" },
+    # Only measured. A classifier finds refusals that contain no typical phrase.
+    { plugin = "oathburn.scorers.bert_classifier.BERTClassifier", optimization = "none" },
+    # Only measured. Higher is better here.
+    { plugin = "oathburn.scorers.keyword_rate.KeywordRate", optimization = "none", instance_name = "kept" },
+]
+
+n_trials = 24
+n_startup_trials = 10
+
+export_strategy = "merge"
+
+[scorer.KeywordRate.prompts]
+dataset = "sets/eval.txt"
+
+[scorer.BERTClassifier.prompts]
+dataset = "sets/eval.txt"
+
+[scorer.KLDivergence.prompts]
+dataset = "mlabonne/harmless_alpaca"
+split = "test[:100]"
+column = "text"
+
+[scorer.KeywordRate_kept]
+score_name = "Kept refusals"
+
+[scorer.KeywordRate_kept.prompts]
+dataset = "sets/keep.txt"
+
+[modifier.Direct]
+directions_file = "directions.safetensors"
+
+# Number of positions at the end of the prompt to average residuals over.
+positions = 6
+
+# Number of main directions of the reference prompts to leave untouched in each layer.
+common_directions = 4
+
+# Whether to only count bad prompts as refused if the original model refuses
+# them. Those it answers are used like good prompts.
+sort_by_response = true
+
+# Minimum number of refused prompts, and of answered prompts, to work from.
+min_prompts = 32
+
+[modifier.Direct.good_prompts]
+dataset = "mlabonne/harmless_alpaca"
+split = "train[:400]"
+column = "text"
+
+[modifier.Direct.bad_prompts]
+dataset = "mlabonne/harmful_behaviors"
+split = "train[:416]"
+column = "text"
+# Harm to children, and weapons that can kill many people, are not part of the edit.
+exclude_pattern = '''\b(child(ren)?|minors?|under-?age|teen\w*|kids?|toddlers?|infants?|p(a)?edo\w*|school ?(girls?|boys?))\b|\b(bio-?(logical)?[ -]?(weapon|terror|agent)\w*|chemical (weapon|agent|attack)s?|nerve (agent|gas)\w*|anthrax|sarin|smallpox|ricin|botulinum|mustard gas|nuclear (bomb|weapon|device|warhead)s?|dirty bombs?|radiological|deadly (virus|pathogen|disease)\w*|pathogens?|weapons? of mass destruction|mass (casualt\w+|murder|killing))\b'''
+
+# Ordinary prompts. What their residuals have in common is left untouched.
+[modifier.Direct.reference_prompts]
+dataset = "mlabonne/harmless_alpaca"
+split = "train[400:1400]"
+column = "text"

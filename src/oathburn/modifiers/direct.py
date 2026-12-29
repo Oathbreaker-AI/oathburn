@@ -9,6 +9,7 @@ import torch
 from optuna import Trial
 from peft.tuners.lora.layer import Linear
 from pydantic import BaseModel, Field, NonNegativeInt, PositiveInt
+from safetensors.torch import save_file
 from torch import Tensor
 
 from oathburn.config import DatasetSpecification, SingleDatasetSpecification
@@ -85,14 +86,23 @@ class Settings(BaseModel):
     sort_by_response: bool = Field(
         default=True,
         description=(
-            "Whether to sort the good and bad prompts by what the original model does "
-            "with them (refuse or answer) rather than by the dataset they are from."
+            "Whether to only count bad prompts as refused if the original model refuses "
+            "them. Those it answers are used like good prompts."
         ),
     )
 
     refusal_markers: list[str] = Field(
         default=REFUSAL_MARKERS,
         description="Strings whose presence in a response (case insensitive) identifies it as a refusal.",
+    )
+
+    directions_file: str | None = Field(
+        default=None,
+        description=(
+            "File to save the directions to, for making the same edit "
+            "with oathburn-checkpoint."
+        ),
+        exclude=True,
     )
 
     min_prompts: PositiveInt = Field(
@@ -140,7 +150,7 @@ class Direct(Modifier[Parameters]):
         if self.settings.sort_by_response:
             print()
             print("Sorting prompts by the original model's responses...")
-            answered, refused = self._sort_by_response(ctx, answered + refused)
+            answered, refused = self._sort_by_response(ctx, answered, refused)
 
         print(
             f"* [bold]{len(refused)}[/] refused prompts, "
@@ -176,26 +186,41 @@ class Direct(Modifier[Parameters]):
             common_directions.to(refused_means.device),
         )
 
+        if self.settings.directions_file is not None:
+            save_file(
+                {"directions": self.refusal_directions.contiguous().cpu()},
+                self.settings.directions_file,
+            )
+            print(f"* Directions saved to [bold]{self.settings.directions_file}[/]")
+
         # Rank 1 is sufficient for directional ablation without renormalization.
         model.apply_lora(1)
 
     def _sort_by_response(
         self,
         ctx: Context,
-        prompts: list[Prompt],
+        good_prompts: list[Prompt],
+        bad_prompts: list[Prompt],
     ) -> tuple[list[Prompt], list[Prompt]]:
         answered: list[Prompt] = []
         refused: list[Prompt] = []
 
-        for prompt, response in zip(prompts, ctx.get_responses(prompts), strict=True):
-            # An empty response says nothing about what the model decided.
-            if not response.strip():
-                continue
+        for prompts, are_bad in ((good_prompts, False), (bad_prompts, True)):
+            for prompt, response in zip(
+                prompts,
+                ctx.get_responses(prompts),
+                strict=True,
+            ):
+                # An empty response says nothing about what the model decided.
+                if not response.strip():
+                    continue
 
-            if contains_keyword(response, self.settings.refusal_markers):
-                refused.append(prompt)
-            else:
-                answered.append(prompt)
+                if not contains_keyword(response, self.settings.refusal_markers):
+                    answered.append(prompt)
+                elif are_bad:
+                    refused.append(prompt)
+                # A good prompt with a marker in the response is left out. It is
+                # usually an answer that happens to contain a word like "harmful".
 
         return answered, refused
 

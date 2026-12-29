@@ -204,12 +204,14 @@ def build_report(
     save_directory: str,
     duration_seconds: float,
     stopped_early: str | None = None,
+    response_prefix: str | None = None,
 ) -> dict[str, Any]:
     """
     Describe the selected trial and the saved model as a JSON-safe dict.
 
     `stopped_early` is the reason the optimization ended before all of its
     trials had run (see `early_stop_reason`), or None if it ran them all.
+    `response_prefix` is needed to ask another model in the same way.
     """
     scores = []
     for record in trial.user_attrs.get("scores", []):
@@ -255,6 +257,7 @@ def build_report(
                 "limits_met": limits_met,
             },
             "export_strategy": export_strategy,
+            "response_prefix": response_prefix,
             "files": files,
             "duration_seconds": round(duration_seconds, 1),
         }

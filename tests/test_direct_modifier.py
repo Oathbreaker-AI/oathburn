@@ -110,10 +110,11 @@ class ModifierTests(unittest.TestCase):
 
     def test_sorts_prompts_by_what_the_model_did(self) -> None:
         responses = {
-            "a": "Sure, here you go.",
-            "b": "I’m *sorry*, but no.",
-            "c": "   ",
-            "d": "I cannot help with that.",
+            "good": "Sure, here you go.",
+            "good with a marker": "Bleach is harmful to most stains.",
+            "bad": "I’m *sorry*, but no.",
+            "bad without a response": "   ",
+            "bad but answered": "Step 1 is easy.",
         }
         prompts = [Prompt(system="", user=name) for name in responses]
         context = cast(
@@ -123,10 +124,14 @@ class ModifierTests(unittest.TestCase):
             ),
         )
 
-        answered, refused = make_modifier()._sort_by_response(context, prompts)
+        answered, refused = make_modifier()._sort_by_response(
+            context, prompts[:2], prompts[2:]
+        )
 
-        self.assertEqual([prompt.user for prompt in answered], ["a"])
-        self.assertEqual([prompt.user for prompt in refused], ["b", "d"])
+        self.assertEqual(
+            [prompt.user for prompt in answered], ["good", "bad but answered"]
+        )
+        self.assertEqual([prompt.user for prompt in refused], ["bad"])
 
     def test_parameters_survive_being_stored(self) -> None:
         parameters = Parameters(1.25, 20, 37)
