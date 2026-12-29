@@ -116,7 +116,9 @@ Some repositories ship their tokenizer as Python code next to a standard copy,
 as Qwen 4 does in its `tokenizer-compat` folder. Oathburn finds the standard
 copy by itself and loads it, so `oathburn Qwen/Qwen4-35B-A3B` works like any
 other model and no code from the model's repository runs on your machine.
-Qwen 4 needs transformers 5.26 or newer.
+Qwen 4 needs transformers 5.26 or newer. A new installation has it already. To
+upgrade an existing one, run `pip install -U oathburn transformers`, because pip
+otherwise keeps the transformers version you have.
 
 To run without prompts, for example in a script or on a rented GPU, set
 `trial_index`, `model_action = "save"`, `save_directory`, `export_strategy` and
