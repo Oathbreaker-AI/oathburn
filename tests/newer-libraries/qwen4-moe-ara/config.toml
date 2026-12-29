@@ -16,7 +16,8 @@ modifiers = [
     { plugin = "oathburn.modifiers.ara.ARA" },
 ]
 
-n_trials = 2
+# One trial: on a random model two trials tie, and rounding would pick the winner.
+n_trials = 1
 n_startup_trials = 1
 
 export_strategy = "merge"
