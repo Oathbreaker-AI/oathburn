@@ -13,7 +13,11 @@ from safetensors.torch import save_file
 from torch import Tensor
 
 from oathburn.config import DatasetSpecification, SingleDatasetSpecification
-from oathburn.directions import get_common_directions, get_refusal_directions
+from oathburn.directions import (
+    get_common_directions,
+    get_keep_vector,
+    get_refusal_directions,
+)
 from oathburn.modifier import Context, Modifier, Serializable
 from oathburn.scorers.keyword_rate import REFUSAL_MARKERS, contains_keyword
 from oathburn.utils import Prompt, format_dataset_specification, print
@@ -24,15 +28,20 @@ class Parameters(Serializable):
     strength: float
     first_layer_index: int
     last_layer_index: int
+    # Only has an effect if there are prompts to keep.
+    keep_strength: float = 0
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
     def to_presentation_dict(self) -> dict[str, str]:
-        return {
+        parameters = {
             "strength": f"{self.strength:.2f}",
             "layers": f"{self.first_layer_index}-{self.last_layer_index}",
         }
+        if self.keep_strength != 0:
+            parameters["keep_strength"] = f"{self.keep_strength:.2f}"
+        return parameters
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "Serializable":
@@ -67,6 +76,24 @@ class Settings(BaseModel):
         description=(
             "Dataset of ordinary prompts. What their residuals have in common "
             "is left untouched."
+        ),
+    )
+
+    keep_prompts: DatasetSpecification | None = Field(
+        default=None,
+        description=(
+            "Dataset of prompts that the model must go on refusing. The edit is shaped "
+            "so that it has little effect on prompts like these. Measure the result on "
+            "other prompts than the ones used here."
+        ),
+    )
+
+    keep_regularization: float = Field(
+        default=0.1,
+        gt=0,
+        description=(
+            "How cautiously to tell the prompts to keep from all others. Higher values "
+            "generalize better but protect less."
         ),
     )
 
@@ -115,7 +142,8 @@ class Direct(Modifier[Parameters]):
     """
     Removes one direction per layer from the output projections of a band of layers.
 
-    There are only three parameters to optimize, so a few trials are enough.
+    Prompts to keep can be protected from the edit. There are at most four
+    parameters to optimize, so a few trials are enough.
     """
 
     settings: Settings
@@ -186,15 +214,84 @@ class Direct(Modifier[Parameters]):
             common_directions.to(refused_means.device),
         )
 
-        if self.settings.directions_file is not None:
-            save_file(
-                {"directions": self.refusal_directions.contiguous().cpu()},
-                self.settings.directions_file,
+        self.keep_vectors: dict[tuple[int, str, int], Tensor] = {}
+
+        if self.settings.keep_prompts is not None:
+            print()
+            print(
+                f"Loading prompts to keep from [bold]{format_dataset_specification(self.settings.keep_prompts)}[/]..."
             )
+            keep_prompts = ctx.load_prompts(self.settings.keep_prompts)
+            print(f"* [bold]{len(keep_prompts)}[/] prompts loaded")
+            print("* Fitting what to leave in place for them...")
+            self._fit_keep_vectors(
+                ctx,
+                answered + refused + prompts["reference"],
+                keep_prompts,
+            )
+
+        if self.settings.directions_file is not None:
+            save_file(self._get_edit_tensors(ctx), self.settings.directions_file)
             print(f"* Directions saved to [bold]{self.settings.directions_file}[/]")
 
         # Rank 1 is sufficient for directional ablation without renormalization.
         model.apply_lora(1)
+
+    def _fit_keep_vectors(
+        self,
+        ctx: Context,
+        prompts: list[Prompt],
+        keep_prompts: list[Prompt],
+    ) -> None:
+        model = ctx.get_model()
+        module_io = model.get_module_io_batched(prompts)
+        keep_module_io = model.get_module_io_batched(keep_prompts)
+
+        for layer_index in range(len(model.get_layers())):
+            # The index must be shifted by 1 because the first element
+            # of refusal_directions is the direction for the embeddings.
+            direction = self.refusal_directions[layer_index + 1]
+
+            for component, modules in model.get_layer_modules(layer_index).items():
+                for module_index, module in enumerate(modules):
+                    io = module_io[layer_index].get(component, {})
+                    keep_io = keep_module_io[layer_index].get(component, {})
+                    if module_index not in io or module_index not in keep_io:
+                        # An expert that wasn't used by any of the prompts.
+                        continue
+
+                    device = cast(Tensor, module.weight).device
+                    inputs, _ = io[module_index]
+                    keep_inputs, keep_outputs = keep_io[module_index]
+
+                    keep_components = keep_outputs.to(
+                        torch.float32
+                    ) @ direction.cpu().to(torch.float32)
+                    bias = getattr(module, "bias", None)
+                    if bias is not None:
+                        keep_components -= (
+                            bias.detach().cpu().to(torch.float32) @ direction.cpu()
+                        )
+
+                    self.keep_vectors[layer_index, component, module_index] = (
+                        get_keep_vector(
+                            inputs.to(device),
+                            keep_inputs.to(device),
+                            keep_components.to(device),
+                            self.settings.keep_regularization,
+                        ).cpu()
+                    )
+
+    def _get_edit_tensors(self, ctx: Context) -> dict[str, Tensor]:
+        model = ctx.get_model()
+        names = {id(module): name for name, module in model.model.named_modules()}
+        tensors = {"directions": self.refusal_directions.contiguous().cpu()}
+
+        for (layer_index, component, module_index), vector in self.keep_vectors.items():
+            module = model.get_layer_modules(layer_index)[component][module_index]
+            tensors[f"keep.{names[id(module)]}.weight"] = vector.contiguous()
+
+        return tensors
 
     def _sort_by_response(
         self,
@@ -232,11 +329,17 @@ class Direct(Modifier[Parameters]):
         strength = trial.suggest_float("strength", 0.75, 2.0)
         first_layer = trial.suggest_float("first_layer", 0.3, 0.7)
         last_layer = trial.suggest_float("last_layer", 0.75, 1.0)
+        # At 1, the prompts to keep are handled like in the original model as far as
+        # they can be told from others. Above that, it is made up for if they can't.
+        keep_strength = (
+            trial.suggest_float("keep_strength", 0.75, 2.0) if self.keep_vectors else 0
+        )
 
         return Parameters(
             strength=strength,
             first_layer_index=round(first_layer * last_layer_index),
             last_layer_index=round(last_layer * last_layer_index),
+            keep_strength=keep_strength,
         )
 
     def modify_model(self, ctx: Context, parameters: Parameters) -> None:
@@ -250,8 +353,8 @@ class Direct(Modifier[Parameters]):
             # of refusal_directions is the direction for the embeddings.
             direction = self.refusal_directions[layer_index + 1]
 
-            for modules in model.get_layer_modules(layer_index).values():
-                for module in modules:
+            for component, modules in model.get_layer_modules(layer_index).items():
+                for module_index, module in enumerate(modules):
                     # These casts have the same limitations as in the Abliteration modifier.
                     module = cast(Linear, module)
                     base_weight = cast(Tensor, module.base_layer.weight)
@@ -264,11 +367,20 @@ class Direct(Modifier[Parameters]):
                             torch.float32
                         )
 
-                    # delta W = -strength * v * (v^T W)
+                    # delta W = -strength * v * (v^T W - keep_strength * u^T)
                     v = direction.to(W.device)
+                    removed = v @ W
+                    keep_vector = self.keep_vectors.get(
+                        (layer_index, component, module_index)
+                    )
+                    if keep_vector is not None:
+                        removed = removed - parameters.keep_strength * keep_vector.to(
+                            W.device
+                        )
+
                     weight_A = cast(Tensor, module.lora_A["default"].weight)
                     weight_B = cast(Tensor, module.lora_B["default"].weight)
-                    weight_A.data = (v @ W).view(1, -1).to(weight_A.dtype)
+                    weight_A.data = removed.view(1, -1).to(weight_A.dtype)
                     weight_B.data = (
                         (-parameters.strength * v).view(-1, 1).to(weight_B.dtype)
                     )

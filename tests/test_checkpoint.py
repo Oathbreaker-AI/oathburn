@@ -21,6 +21,7 @@ from oathburn.checkpoint import (
     ablate_matrix,
     edit_checkpoint,
     find_output_projections,
+    load_edit,
     main,
 )
 
@@ -206,6 +207,42 @@ class CheckpointTests(unittest.TestCase):
         self.assertEqual(status, 0)
         for path in self.target.iterdir():
             self.assertEqual(path.read_bytes(), (repeated / path.name).read_bytes())
+
+    def test_keep_vectors_are_added_back_and_published(self) -> None:
+        source = self.make_checkpoint("mxfp8")
+        names = [name for _, name, _ in find_output_projections(source)]
+        keep_vectors = {name: torch.randn(128) * 0.02 for name in names}
+
+        edit_checkpoint(
+            source, self.target, self.directions, 1.0, 1, 3, keep_vectors, 1.5
+        )
+
+        for layer, name, filename in find_output_projections(source):
+            with ShardFile(self.target / filename) as shard:
+                component = self.directions[layer + 1] @ (
+                    StoredMatrix(shard, name).original()
+                )
+            expected = 1.5 * keep_vectors[name]
+            if layer >= 1:
+                self.assertLess((component - expected).norm() / expected.norm(), 0.05)
+
+        edit = load_edit(self.target / EDIT_FILENAME)
+        self.assertEqual(edit["keep_strength"], 1.5)
+        # Only the edited layers.
+        self.assertEqual(set(edit["keep_vectors"]), set(names[1:]))
+        repeated = self.root / "repeated"
+        edit_checkpoint(source, repeated, **edit)
+        for path in self.target.iterdir():
+            self.assertEqual(path.read_bytes(), (repeated / path.name).read_bytes())
+
+    def test_every_edited_matrix_needs_its_keep_vector(self) -> None:
+        source = self.make_checkpoint("bf16")
+
+        with self.assertRaisesRegex(ValueError, "no keep vector"):
+            edit_checkpoint(
+                source, self.target, self.directions, 1.0, 1, 3, {"x": torch.ones(1)}
+            )
+        self.assertFalse(self.target.exists())
 
     def test_published_edit_is_refused_on_another_model(self) -> None:
         self.edit(self.make_checkpoint("fp8"))

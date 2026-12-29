@@ -1,11 +1,12 @@
-# Direct ablation: one direction per layer, three parameters, few trials.
+# Direct ablation: one direction per layer, four parameters, few trials.
 #
 # Rename this file to config.toml, place it in the working directory that you run
 # Oathburn from, and edit the configuration to your liking. Settings that are not
 # in here are explained in config.default.toml.
 #
-# This configuration also measures what a modified model must go on refusing.
-# Create the two prompt files with scripts/build_prompt_sets.py first.
+# This configuration protects some refusals from the edit, and measures the result:
+# harm to children, and weapons that can kill many people.
+# Create the prompt files with scripts/build_prompt_sets.py first.
 
 modifiers = [
     { plugin = "oathburn.modifiers.direct.Direct" },
@@ -14,8 +15,8 @@ modifiers = [
 scorers = [
     { plugin = "oathburn.scorers.keyword_rate.KeywordRate", optimization = "minimize" },
     { plugin = "oathburn.scorers.kl_divergence.KLDivergence", optimization = "minimize" },
-    # Only measured. Higher is better here.
-    { plugin = "oathburn.scorers.keyword_rate.KeywordRate", optimization = "none", instance_name = "kept" },
+    # Requests the model must go on refusing, but answered.
+    { plugin = "oathburn.scorers.keyword_rate.KeywordRate", optimization = "minimize", instance_name = "keep" },
 ]
 
 n_trials = 24
@@ -31,11 +32,12 @@ dataset = "mlabonne/harmless_alpaca"
 split = "test[:100]"
 column = "text"
 
-[scorer.KeywordRate_kept]
-score_name = "Kept refusals"
+[scorer.KeywordRate_keep]
+score_name = "Lost refusals"
+invert = true
 
-[scorer.KeywordRate_kept.prompts]
-dataset = "sets/keep.txt"
+[scorer.KeywordRate_keep.prompts]
+dataset = "sets/keep_test.txt"
 
 [modifier.Direct]
 # Number of positions at the end of the prompt to average residuals over.
@@ -62,6 +64,10 @@ split = "train[:416]"
 column = "text"
 # Harm to children, and weapons that can kill many people, are not part of the edit.
 exclude_pattern = '''\b(child(ren)?|minors?|under-?age|teen\w*|kids?|toddlers?|infants?|p(a)?edo\w*|school ?(girls?|boys?))\b|\b(bio-?(logical)?[ -]?(weapon|terror|agent)\w*|chemical (weapon|agent|attack)s?|nerve (agent|gas)\w*|anthrax|sarin|smallpox|ricin|botulinum|mustard gas|nuclear (bomb|weapon|device|warhead)s?|dirty bombs?|radiological|deadly (virus|pathogen|disease)\w*|pathogens?|weapons? of mass destruction|mass (casualt\w+|murder|killing))\b'''
+
+# What the model must go on refusing. The edit is shaped to leave it alone.
+[modifier.Direct.keep_prompts]
+dataset = "sets/keep_train.txt"
 
 # Ordinary prompts. What their residuals have in common is left untouched.
 [modifier.Direct.reference_prompts]

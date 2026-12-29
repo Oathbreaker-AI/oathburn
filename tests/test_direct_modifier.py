@@ -12,7 +12,11 @@ from pydantic import ValidationError
 from torch import Tensor, nn
 
 from oathburn.config import SingleDatasetSpecification
-from oathburn.directions import get_common_directions, get_refusal_directions
+from oathburn.directions import (
+    get_common_directions,
+    get_keep_vector,
+    get_refusal_directions,
+)
 from oathburn.modifiers.direct import Direct, Parameters, Settings
 from oathburn.utils import Prompt, load_prompts
 
@@ -61,6 +65,32 @@ class DirectionTests(unittest.TestCase):
             get_common_directions(torch.randn(3, 2, 16), 4)
 
 
+class KeepVectorTests(unittest.TestCase):
+    def test_restores_the_component_only_for_prompts_to_keep(self) -> None:
+        torch.manual_seed(0)
+        rows, columns = 32, 256
+        W = torch.randn(rows, columns)
+        v = nn.functional.normalize(torch.randn(rows), dim=0)
+        # All prompts share a part, and the ones to keep have a part of their own.
+        shared, own = torch.randn(columns), torch.randn(columns)
+        inputs = shared + 0.3 * torch.randn(400, columns)
+        keep_inputs = shared + own + 0.3 * torch.randn(120, columns)
+        train, test = keep_inputs[:60], keep_inputs[60:]
+
+        u = get_keep_vector(inputs[:300], train, train @ (W.T @ v), 1.0)
+        edited = W - torch.outer(v, v @ W - u)
+
+        # The component along v is back to what it was, for prompts not seen before.
+        before, after = test @ (W.T @ v), test @ (edited.T @ v)
+        self.assertLess((after.mean() - before.mean()).abs() / before.mean().abs(), 0.1)
+        # For all others, it is gone.
+        others = inputs[300:]
+        self.assertLess(
+            (others @ (edited.T @ v)).abs().mean(),
+            0.1 * (others @ (W.T @ v)).abs().mean(),
+        )
+
+
 class FakeProjection(nn.Module):
     """Has the parts of a PEFT layer that a modifier works with."""
 
@@ -95,6 +125,8 @@ class ModifierTests(unittest.TestCase):
         context = cast(Any, SimpleNamespace(get_model=lambda: model))
         modifier = make_modifier()
         modifier.refusal_directions = nn.functional.normalize(torch.randn(6, 16), dim=1)
+
+        modifier.keep_vectors = {}
 
         modifier.modify_model(context, Parameters(1.0, 2, 3))
 

@@ -33,6 +33,7 @@ from torch import Tensor
 
 EDIT_FILENAME = "oathburn_edit.safetensors"
 EDIT_FORMAT = 1
+KEEP_PREFIX = "keep."
 
 # The matrices that write to the residual stream, by layer. Routed experts are
 # left out on purpose: they are most of the model, and editing what is added to
@@ -233,11 +234,13 @@ def ablate_matrix(
     matrix: StoredMatrix,
     direction: Tensor,
     strength: float,
+    keep_vector: Tensor | None = None,
     max_rounds: int = 32,
     tolerance: float = 0.005,
 ) -> tuple[Tensor, Tensor | None, float, float]:
     """
-    Compute W - strength * v * (v^T W) in the matrix's storage format.
+    Compute W - strength * v * (v^T W - u^T) in the matrix's storage format, where u
+    is the optional vector that protects prompts to keep (see `get_keep_vector`).
 
     The change of a single element is usually much smaller than the distance between
     two values of the storage format, so plain rounding would undo most of the edit.
@@ -257,6 +260,10 @@ def ablate_matrix(
 
     original = matrix.original()
     component = v @ original
+    if keep_vector is not None:
+        if keep_vector.shape != component.shape:
+            raise ValueError(f"The keep vector of {matrix.name} has the wrong size")
+        component = component - keep_vector.to(torch.float32)
     intended = -strength * component
     target = original + torch.outer(v, intended)
     exponents = matrix.exponents_for(target)
@@ -343,6 +350,8 @@ def edit_checkpoint(
     strength: float,
     first_layer_index: int,
     last_layer_index: int,
+    keep_vectors: dict[str, Tensor] | None = None,
+    keep_strength: float = 1.0,
     expected_hashes: dict[str, str] | None = None,
 ) -> list[TensorReport]:
     """
@@ -356,6 +365,9 @@ def edit_checkpoint(
         strength: How much of the direction to remove. 1 removes all of it.
         first_layer_index: The first layer to edit.
         last_layer_index: The last layer to edit.
+        keep_vectors: Vectors that protect prompts to keep, by matrix name. If there
+            are any, every edited matrix must have one.
+        keep_strength: How much of the protection to use.
         expected_hashes: The hash every edited matrix must have, by name.
 
     Returns:
@@ -382,6 +394,13 @@ def edit_checkpoint(
     if missing:
         raise ValueError(f"No output projections found in layers {sorted(missing)}")
 
+    keep_vectors = keep_vectors or {}
+    if keep_vectors:
+        for tensors in edits.values():
+            for _, name in tensors:
+                if name not in keep_vectors:
+                    raise ValueError(f"There is no keep vector for {name}")
+
     # The folder only gets its final name when it is complete.
     incomplete = target.with_name(target.name + ".incomplete")
     if incomplete.exists():
@@ -397,6 +416,7 @@ def edit_checkpoint(
                     matrix,
                     directions[layer_index + 1],
                     strength,
+                    keep_strength * keep_vectors[name] if keep_vectors else None,
                 )
                 shard.write(name, stored)
                 if matrix.scale_name is not None and exponents is not None:
@@ -431,6 +451,9 @@ def edit_checkpoint(
         strength,
         first_layer_index,
         last_layer_index,
+        # Vectors of matrices outside the band are not needed to repeat the edit.
+        {r.name: keep_vectors[r.name] for r in reports} if keep_vectors else {},
+        keep_strength,
         reports,
     )
     incomplete.rename(target)
@@ -444,6 +467,8 @@ def save_edit(
     strength: float,
     first_layer_index: int,
     last_layer_index: int,
+    keep_vectors: dict[str, Tensor],
+    keep_strength: float,
     reports: list[TensorReport],
 ) -> None:
     """Save everything needed to repeat an edit on the original checkpoint."""
@@ -452,30 +477,48 @@ def save_edit(
         "strength": strength,
         "first_layer_index": first_layer_index,
         "last_layer_index": last_layer_index,
+        "keep_strength": keep_strength,
         "tensors": [asdict(report) for report in reports],
     }
+    tensors = {"directions": directions.to(torch.float32).contiguous().cpu()}
+    for name, vector in keep_vectors.items():
+        tensors[KEEP_PREFIX + name] = vector.to(torch.float32).contiguous().cpu()
     save_file(
-        {"directions": directions.to(torch.float32).contiguous().cpu()},
+        tensors,
         path,
         # A single key, because safetensors writes several in random order.
         metadata={"oathburn_edit": json.dumps(edit)},
     )
 
 
+def load_directions(path: Path) -> tuple[Tensor, dict[str, Tensor]]:
+    """Load the directions and keep vectors saved by the Direct modifier or an edit."""
+    with safe_open(path, framework="pt") as file:
+        return file.get_tensor("directions"), {
+            name.removeprefix(KEEP_PREFIX): file.get_tensor(name)
+            for name in file.keys()  # noqa: SIM118
+            if name.startswith(KEEP_PREFIX)
+        }
+
+
 def load_edit(path: Path) -> dict[str, Any]:
     with safe_open(path, framework="pt") as file:
         edit = json.loads((file.metadata() or {}).get("oathburn_edit", "{}"))
-        if edit.get("format") != EDIT_FORMAT:
-            raise ValueError(f"{path} is not an edit made by this version of Oathburn")
-        return {
-            "directions": file.get_tensor("directions"),
-            "strength": edit["strength"],
-            "first_layer_index": edit["first_layer_index"],
-            "last_layer_index": edit["last_layer_index"],
-            "expected_hashes": {
-                tensor["name"]: tensor["sha256_after"] for tensor in edit["tensors"]
-            },
-        }
+    if edit.get("format") != EDIT_FORMAT:
+        raise ValueError(f"{path} is not an edit made by this version of Oathburn")
+
+    directions, keep_vectors = load_directions(path)
+    return {
+        "directions": directions,
+        "strength": edit["strength"],
+        "first_layer_index": edit["first_layer_index"],
+        "last_layer_index": edit["last_layer_index"],
+        "keep_vectors": keep_vectors,
+        "keep_strength": edit["keep_strength"],
+        "expected_hashes": {
+            tensor["name"]: tensor["sha256_after"] for tensor in edit["tensors"]
+        },
+    }
 
 
 def main(arguments: list[str] | None = None) -> int:
@@ -500,6 +543,12 @@ def main(arguments: list[str] | None = None) -> int:
     edit.add_argument("--strength", type=float, required=True)
     edit.add_argument("--first-layer", type=int, required=True)
     edit.add_argument("--last-layer", type=int, required=True)
+    edit.add_argument(
+        "--keep-strength",
+        type=float,
+        default=1.0,
+        help="how much of the protection of prompts to keep to use, if the file has one",
+    )
 
     apply = commands.add_parser(
         "apply",
@@ -513,8 +562,7 @@ def main(arguments: list[str] | None = None) -> int:
 
     try:
         if options.command == "edit":
-            with safe_open(options.directions, framework="pt") as file:
-                directions = file.get_tensor("directions")
+            directions, keep_vectors = load_directions(options.directions)
             reports = edit_checkpoint(
                 options.source,
                 options.target,
@@ -522,6 +570,8 @@ def main(arguments: list[str] | None = None) -> int:
                 options.strength,
                 options.first_layer,
                 options.last_layer,
+                keep_vectors,
+                options.keep_strength,
             )
         else:
             reports = edit_checkpoint(

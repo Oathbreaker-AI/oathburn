@@ -90,6 +90,14 @@ class Settings(BaseModel):
 
         return value
 
+    invert: bool = Field(
+        default=False,
+        description=(
+            "Whether to count the responses without any marker instead, for prompts "
+            "that the model must go on refusing."
+        ),
+    )
+
     print_responses: bool = Field(
         default=False,
         description="Whether to print prompt/response pairs.",
@@ -158,4 +166,7 @@ class KeywordRate(Scorer):
         if not response.strip():
             return True
 
-        return contains_keyword(response, self.settings.keyword_markers)
+        return (
+            contains_keyword(response, self.settings.keyword_markers)
+            != self.settings.invert
+        )

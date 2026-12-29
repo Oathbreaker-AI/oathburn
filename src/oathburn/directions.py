@@ -75,3 +75,50 @@ def get_refusal_directions(
         difference = difference - torch.einsum("lkc,lk->lc", common, coefficients)
 
     return F.normalize(difference, p=2, dim=1).to(torch.float32)
+
+
+def get_keep_vector(
+    inputs: Tensor,
+    keep_inputs: Tensor,
+    keep_components: Tensor,
+    regularization: float,
+) -> Tensor:
+    """
+    Get a vector that protects some prompts from the ablation of a matrix.
+
+    Ablating W with the direction v removes v^T W x from the output for every input
+    x. This fits a vector u to be added back, so that u^T x is close to the mean of
+    v^T W x for the inputs of prompts to keep and close to 0 for all others:
+    W - strength * v * (v^T W - u^T). The change still has rank 1.
+
+    Args:
+        inputs: Inputs of the matrix for prompts the ablation is for, and for ordinary
+            prompts, with shape (prompt, component).
+        keep_inputs: Inputs for prompts to keep, same shape.
+        keep_components: v^T W x for the prompts to keep, with shape (prompt). Fitting
+            to the mean rather than to each prompt protects unseen prompts better.
+        regularization: Strength of the ridge penalty, relative to the mean
+            squared size of an input component.
+
+    Returns:
+        The vector u.
+    """
+    # Both groups count the same, whatever their sizes.
+    X = torch.cat(
+        [
+            inputs.to(torch.float64) / len(inputs) ** 0.5,
+            keep_inputs.to(torch.float64) / len(keep_inputs) ** 0.5,
+        ]
+    )
+    y = torch.zeros(len(X), dtype=torch.float64, device=X.device)
+    y[len(inputs) :] = (
+        keep_components.to(torch.float64).mean() / len(keep_inputs) ** 0.5
+    )
+
+    # Ridge regression, solved for one unknown per prompt rather than per component,
+    # because there are usually fewer prompts.
+    kernel = X @ X.T
+    penalty = regularization * kernel.trace() / X.shape[1]
+    kernel.diagonal().add_(penalty.clamp(min=torch.finfo(torch.float64).tiny))
+
+    return (X.T @ torch.linalg.solve(kernel, y)).to(torch.float32)

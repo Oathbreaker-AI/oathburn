@@ -270,10 +270,10 @@ Three modifiers are included:
   is in [`abliteration.py`](https://github.com/Oathbreaker-AI/oathburn/blob/master/src/oathburn/modifiers/abliteration.py).
 
 * **Direct ablation**[^8]: removes a single direction per layer from the output
-  projections of a band of layers. It has three parameters, so a couple of dozen
-  trials are enough. [`config.direct.toml`](https://github.com/Oathbreaker-AI/oathburn/blob/master/config.direct.toml)
-  is a ready-made configuration, which also measures what the model must go on
-  refusing. The code is in [`direct.py`](https://github.com/Oathbreaker-AI/oathburn/blob/master/src/oathburn/modifiers/direct.py).
+  projections of a band of layers. It has at most four parameters, so a couple of
+  dozen trials are enough, and it can protect refusals that should stay.
+  [`config.direct.toml`](https://github.com/Oathbreaker-AI/oathburn/blob/master/config.direct.toml)
+  is a ready-made configuration. The code is in [`direct.py`](https://github.com/Oathbreaker-AI/oathburn/blob/master/src/oathburn/modifiers/direct.py).
 
 [^4]: *Weidmann 2026.* Developed for Heretic.
 [^5]: *[Arditi et al. 2024](https://arxiv.org/abs/2406.11717)*
