@@ -84,6 +84,13 @@ are taken from there, with their authors in the Git history:
   with the unit tests on transformers 5.26.0 and huggingface-hub 2.6.0
   (`tests/newer-libraries`).
 
+### Chat templates that print the date (gpt-oss)
+
+- Models whose chat template prints the current date, such as gpt-oss, load
+  with transformers 5.22.2 and newer. Oathburn renders these templates with a
+  fixed date so that results don't depend on the day of the run; it now does so
+  in a way that both older and newer releases accept.
+
 ### Stopping a run early
 
 - `trial_stop_max_scores`: score limits that end the optimization early, for

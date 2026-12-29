@@ -3,10 +3,10 @@
 # Modified for Oathburn by Formacha LLC (Oathbreaker), 2026-11-28 onward. See NOTICE.
 
 from collections.abc import Callable, Iterator
-from contextlib import suppress
-from datetime import UTC, datetime
+from contextlib import contextmanager, suppress
+from datetime import UTC, datetime, tzinfo
 from fnmatch import fnmatchcase
-from typing import Any, TypeAlias, cast
+from typing import Any, Self, TypeAlias, cast
 
 import torch
 from peft import LoraConfig, PeftModel, get_peft_model
@@ -32,6 +32,7 @@ from transformers import (
 from transformers.generation import (
     GenerateDecoderOnlyOutput,
 )
+from transformers.utils import chat_template_utils
 
 from .config import QuantizationMethod, Settings
 from .standard_copies import choose_tokenizer_source
@@ -104,6 +105,35 @@ def _collapse_flattened_residual_streams(
 # Oathburn is run. Rendering templates with a fixed date keeps results reproducible.
 def strftime_fixed_date(format: str) -> str:
     return datetime(2026, 1, 1, tzinfo=UTC).strftime(format)
+
+
+class _FixedDateClock(datetime):
+    """Stands in for `datetime` where chat templates read the clock."""
+
+    @classmethod
+    def now(cls, tz: tzinfo | None = None) -> Self:
+        return cls(2026, 1, 1, tzinfo=UTC)
+
+
+@contextmanager
+def fixed_template_date() -> Iterator[None]:
+    """
+    Makes chat templates rendered inside the block see the fixed date.
+
+    Templates get the date from a `strftime_now` function, which Transformers
+    defines on top of the `datetime` name of its chat template module. Handing
+    `apply_chat_template` a replacement function no longer works: from
+    Transformers 5.22.2 on, everything a template is given that is not plain
+    data becomes a placeholder string, and a template that calls `strftime_now`
+    then fails. Swapping the clock works with the older and the newer releases.
+    """
+    original = chat_template_utils.datetime
+    chat_template_utils.datetime = _FixedDateClock  # ty:ignore[invalid-assignment]
+
+    try:
+        yield
+    finally:
+        chat_template_utils.datetime = original
 
 
 def chat_template_supports_system_role(tokenizer: PreTrainedTokenizerBase) -> bool:
@@ -682,18 +712,18 @@ class Model:
             for prompt in prompts
         ]
 
-        # This cast is valid because list[str] is the return type
-        # for batched operation with tokenize=False.
-        chat_prompts = cast(
-            list[str],
-            self.tokenizer.apply_chat_template(
-                chats,
-                add_generation_prompt=True,
-                tokenize=False,
-                # Overrides the function that templates call to get the current date.
-                strftime_now=strftime_fixed_date,
-            ),
-        )
+        # Templates that print the current date get a fixed one.
+        with fixed_template_date():
+            # This cast is valid because list[str] is the return type
+            # for batched operation with tokenize=False.
+            chat_prompts = cast(
+                list[str],
+                self.tokenizer.apply_chat_template(
+                    chats,
+                    add_generation_prompt=True,
+                    tokenize=False,
+                ),
+            )
 
         if self.settings.response_prefix:
             # Append the common response prefix to the prompts so that evaluation happens
