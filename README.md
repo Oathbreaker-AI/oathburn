@@ -142,8 +142,8 @@ and the largest open-weight models need far more GPU memory than a workstation
 has. If you'd rather just use an abliterated model,
 [Oathbreaker](https://oathbreaker.ai/?utm_source=github&utm_medium=readme&utm_campaign=oathburn&utm_content=section),
 the team that maintains Oathburn, serves abliterated versions of GLM-5.4,
-GLM-5.3, DeepSeek V4.1 Flash, Kimi K3.1 Pro, Qwen4-35B-A3B and Hy4.1 Flash
-through an OpenAI-compatible API.
+GLM-5.3, DeepSeek V4.1 Flash, Kimi K3.1 Pro, Qwen4-35B-A3B, Hy4.1 Flash and
+Muse Glimmer 1.5 through an OpenAI-compatible API.
 There's nothing to deploy, you pay per token from prepaid credit, and every
 request helps fund Oathburn's maintenance.
 
@@ -157,8 +157,9 @@ request helps fund Oathburn's maintenance.
 | Kimi K3.1 Pro Abliterated | `oathbreaker-kimi-k3.1-pro` | $4.50 | $0.45 | $7.00 |
 | Qwen4-35B-A3B Abliterated | `oathbreaker-qwen4-35b-a3b` | $0.16 | $0.02 | $0.48 |
 | Hy4.1 Flash Abliterated | `oathbreaker-hy4.1-flash` | $0.16 | $0.02 | $0.48 |
+| Muse Glimmer 1.5 Abliterated | `oathbreaker-muse-glimmer-1.5` | $0.16 | $0.02 | $0.48 |
 
-<sub>USD per million tokens at standard rates, as of December 29, 2026. Members pay
+<sub>USD per million tokens at standard rates, as of December 30, 2026. Members pay
 25% less on every model. Current prices are on the
 [pricing page](https://oathbreaker.ai/pricing?utm_source=github&utm_medium=readme&utm_campaign=oathburn&utm_content=pricing).</sub>
 
@@ -354,13 +355,13 @@ are tagged `oathburn`.
 
 ## Open weights, benchmarks, and hosted API
 
-Oathbreaker maintains Oathburn and publishes open abliterated weights, benchmark data, and a hosted OpenAI-, Responses-, and Anthropic-compatible API across 8 abliterated models (up to 1M context, inline base64 vision input on 6 of 8 models, and automatic prefix caching from `$0.02/M` cached input):
+Oathbreaker maintains Oathburn and publishes open abliterated weights, benchmark data, and a hosted OpenAI-, Responses-, and Anthropic-compatible API across 9 abliterated models (up to 1M context, inline base64 vision input on 7 of 9 models, and automatic prefix caching from `$0.02/M` cached input):
 
 * **Open abliterated Qwen 4 weights (Apache 2.0, made with Oathburn):** [Oathbreaker-AI/oathbreaker-qwen4-35b-a3b-abliterated](https://huggingface.co/Oathbreaker-AI/oathbreaker-qwen4-35b-a3b-abliterated) (BF16) and [4-bit GGUF](https://huggingface.co/Oathbreaker-AI/oathbreaker-qwen4-35b-a3b-abliterated-GGUF) (refusals cut from 91 to 1 on 100 held-out prompts; KL divergence 0.34).
 * **Open quality report & dataset (Dec 2026 — 0/626 OR-Bench-Hard refusals, 91/91 tool checks, 126/126 agent tasks across the 7 models tested vs 13–38% refusals on originals):** [oathbreaker.ai/benchmarks](https://oathbreaker.ai/benchmarks), [Oathbreaker-AI/uncensored-llm-benchmark](https://huggingface.co/datasets/Oathbreaker-AI/uncensored-llm-benchmark) (every raw prompt and answer on Hugging Face), and the open MIT harness in [Oathbreaker-AI/quality-report](https://github.com/Oathbreaker-AI/quality-report).
 * **Model benchmark write-ups on Hugging Face:** [Benchmark Hub](https://huggingface.co/blog/Oathbreaker-AI/uncensored-llm-benchmark-december-2026) · [Kimi K3.1 Pro](https://huggingface.co/blog/Oathbreaker-AI/uncensored-kimi-k3-1-pro-api) · [DeepSeek V4.1 Flash 1214](https://huggingface.co/blog/Oathbreaker-AI/uncensored-deepseek-v4-1-flash-1214-api) · [DeepSeek V4.1 Flash](https://huggingface.co/blog/Oathbreaker-AI/uncensored-deepseek-api) · [GLM-5.3 & Flash](https://huggingface.co/blog/Oathbreaker-AI/uncensored-glm-5-3-api) · [Qwen4-35B-A3B](https://huggingface.co/blog/Oathbreaker-AI/uncensored-qwen4-api).
 * **Guides & comparisons:** [Uncensored LLM API providers compared](https://huggingface.co/blog/Oathbreaker-AI/uncensored-llm-api-providers-compared) · [abliteration.ai alternative](https://oathbreaker.ai/compare/abliteration-ai-alternative) · [Cybersecurity & red-teaming API guide](https://oathbreaker.ai/guides/cybersecurity-red-teaming-api) ([HF write-up](https://huggingface.co/blog/Oathbreaker-AI/abliterated-llm-api-cybersecurity-red-teaming)) · [Free uncensored AI API credits](https://huggingface.co/blog/Oathbreaker-AI/free-uncensored-ai-api-credits-abliterated-models).
-* **Hosted API (no local GPU):** [oathbreaker.ai](https://oathbreaker.ai) serves abliterated GLM-5.4, GLM-5.3, GLM-5.3 Flash, DeepSeek V4.1 Flash (including pinned 1214), Kimi K3.1 Pro, Qwen4-35B-A3B, and Hy4.1 Flash for Claude Code, Codex, OpenCode, and Hermes Agent.
+* **Hosted API (no local GPU):** [oathbreaker.ai](https://oathbreaker.ai) serves abliterated GLM-5.4, GLM-5.3, GLM-5.3 Flash, DeepSeek V4.1 Flash (including pinned 1214), Kimi K3.1 Pro, Qwen4-35B-A3B, Hy4.1 Flash, and Muse Glimmer 1.5 for Claude Code, Codex, OpenCode, and Hermes Agent.
 
 
 ## Responsible use
