@@ -751,8 +751,9 @@ def create_reproduce_folder(
 
     checkpoint_filename = Path(checkpoint_path).name
 
-    # Fetch commit hash for the base model.
-    settings.model_commit = huggingface_hub.model_info(settings.model).sha
+    # Fetch commit hash for the base model when not already pinned.
+    if settings.model_commit is None:
+        settings.model_commit = huggingface_hub.model_info(settings.model).sha
 
     # Strip microseconds and timezone for a clean format.
     timestamp = datetime.now(UTC).replace(microsecond=0, tzinfo=None).isoformat()

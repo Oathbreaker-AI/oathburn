@@ -8,6 +8,7 @@ from datetime import UTC, datetime, tzinfo
 from fnmatch import fnmatchcase
 from typing import Any, Self, TypeAlias, cast
 
+import huggingface_hub
 import torch
 from huggingface_hub.errors import (
     DisabledRepoError,
@@ -45,18 +46,52 @@ from transformers.utils import chat_template_utils
 from .config import QuantizationMethod, Settings
 from .standard_copies import choose_tokenizer_source
 from .system import empty_cache
-from .utils import Prompt, batchify, format_exception, print
+from .utils import Prompt, batchify, format_exception, is_hf_path, print
 
 
 def get_model_class(
     model: str,
+    revision: str | None = None,
 ) -> type[AutoModelForImageTextToText] | type[AutoModelForCausalLM]:
-    configs = PretrainedConfig.get_config_dict(model)
+    kwargs: dict[str, Any] = {}
+    if revision is not None:
+        kwargs["revision"] = revision
+    configs = PretrainedConfig.get_config_dict(model, **kwargs)
 
     if any(("vision_config" in config) for config in configs):
         return AutoModelForImageTextToText
     else:
         return AutoModelForCausalLM
+
+
+def resolve_model_commit(model: str) -> str | None:
+    """
+    Resolve a Hugging Face Hub model ID to its current commit SHA so that all
+    subsequent file reads and reloads stay pinned to the same revision.
+    Returns None for local paths or when the Hub cannot be reached.
+    """
+    if not is_hf_path(model):
+        return None
+    try:
+        return huggingface_hub.model_info(model).sha
+    except Exception:
+        return None
+
+
+def _uses_remote_code(obj: Any) -> bool:
+    """
+    Return True when a loaded Transformers object (or its config) comes from
+    a repository's dynamic module (`transformers_modules.*`).
+    """
+    for candidate in (obj, getattr(obj, "config", None)):
+        if candidate is None:
+            continue
+        module = getattr(type(candidate), "__module__", "")
+        if module == "transformers_modules" or module.startswith(
+            "transformers_modules."
+        ):
+            return True
+    return False
 
 
 _UNRECOVERABLE_LOAD_ERROR_TYPES = (
@@ -257,6 +292,11 @@ class Model:
         self.settings = settings
         self.needs_reload = False
 
+        if settings.model_commit is None:
+            resolved_commit = resolve_model_commit(settings.model)
+            if resolved_commit is not None:
+                settings.model_commit = resolved_commit
+
         self.revision_kwargs = {}
         if settings.model_commit is not None:
             self.revision_kwargs["revision"] = settings.model_commit
@@ -285,6 +325,8 @@ class Model:
             tokenizer_kwargs["subfolder"] = tokenizer_source.subfolder
             # The folder is chosen so that no repository code runs: never ask.
             tokenizer_kwargs["trust_remote_code"] = False
+        elif settings.trust_remote_code is not None:
+            tokenizer_kwargs["trust_remote_code"] = settings.trust_remote_code
         self.tokenizer = cast(
             PreTrainedTokenizerBase,
             AutoTokenizer.from_pretrained(
@@ -299,11 +341,17 @@ class Model:
         # (see processor_parts_only): the image and video processors, which
         # load as standard classes.
         self.processor_parts: list[Any] = []
-        if get_model_class(settings.model) == AutoModelForImageTextToText:
+        if (
+            get_model_class(settings.model, revision=settings.model_commit)
+            == AutoModelForImageTextToText
+        ):
             if not tokenizer_source.processor_parts_only:
+                processor_kwargs: dict[str, Any] = dict(self.revision_kwargs)
+                if settings.trust_remote_code is not None:
+                    processor_kwargs["trust_remote_code"] = settings.trust_remote_code
                 self.processor = AutoProcessor.from_pretrained(
                     settings.model,
-                    **self.revision_kwargs,
+                    **processor_kwargs,
                 )
             else:
                 loaders: list[tuple[str, Callable[[], Any]]] = [
@@ -369,24 +417,28 @@ class Model:
                 if quantization_config is not None:
                     extra_kwargs["quantization_config"] = quantization_config
 
-                self.model = get_model_class(settings.model).from_pretrained(
+                self.model = get_model_class(
+                    settings.model, revision=settings.model_commit
+                ).from_pretrained(
                     settings.model,
                     dtype=dtype,
                     device_map=settings.device_map,
                     max_memory=self.max_memory,
-                    trust_remote_code=True
-                    if settings.model in self.trusted_models
-                    else None,
+                    trust_remote_code=self._trust_remote_code_for_load(),
                     **self.revision_kwargs,
                     **extra_kwargs,
                 )
 
                 self.dtype = self.model.dtype
 
-                # If we reach this point and the model requires trust_remote_code,
-                # the user must have agreed when prompted to execute remote code,
-                # because from_pretrained raises an exception otherwise.
-                self.trusted_models.add(settings.model)
+                # Only mark the model as trusted for reloads when remote code was
+                # explicitly enabled or actually loaded on the initial load. A built-in
+                # architecture with trust_remote_code=None loads without prompting even
+                # when a repository also carries custom code, so reloads must stay False.
+                if settings.trust_remote_code is not False and (
+                    settings.trust_remote_code is True or _uses_remote_code(self.model)
+                ):
+                    self.trusted_models.add(settings.model)
 
                 # A test run can reveal dtype-related problems such as the infamous
                 # "RuntimeError: probability tensor contains either `inf`, `nan` or element < 0"
@@ -457,6 +509,24 @@ class Model:
         print("* Modifiable components:")
         for component, count in all_components.items():
             print(f"  * [bold]{component}[/]: [bold]{count}[/] modules total")
+
+    def _trust_remote_code_for_load(self) -> bool | None:
+        if self.settings.trust_remote_code is False:
+            return False
+        if (
+            self.settings.trust_remote_code is True
+            or self.settings.model in self.trusted_models
+        ):
+            return True
+        return None
+
+    def _trust_remote_code_for_reload(self) -> bool:
+        if self.settings.trust_remote_code is False:
+            return False
+        return (
+            self.settings.trust_remote_code is True
+            or self.settings.model in self.trusted_models
+        )
 
     def apply_lora(self, lora_rank: int):
         # Guard against calling this method at the wrong time.
@@ -559,13 +629,13 @@ class Model:
 
             # Load base model in full precision on CPU to avoid VRAM issues
             print("* Loading base model on CPU (this may take a while)...")
-            base_model = get_model_class(self.settings.model).from_pretrained(
+            base_model = get_model_class(
+                self.settings.model, revision=self.settings.model_commit
+            ).from_pretrained(
                 self.settings.model,
                 torch_dtype=self.model.dtype,
                 device_map="cpu",
-                trust_remote_code=True
-                if self.settings.model in self.trusted_models
-                else None,
+                trust_remote_code=self._trust_remote_code_for_reload(),
                 **self.revision_kwargs,
             )
 
@@ -629,14 +699,14 @@ class Model:
         if quantization_config is not None:
             extra_kwargs["quantization_config"] = quantization_config
 
-        self.model = get_model_class(self.settings.model).from_pretrained(
+        self.model = get_model_class(
+            self.settings.model, revision=self.settings.model_commit
+        ).from_pretrained(
             self.settings.model,
             dtype=self.dtype,
             device_map=self.settings.device_map,
             max_memory=self.max_memory,
-            trust_remote_code=True
-            if self.settings.model in self.trusted_models
-            else None,
+            trust_remote_code=self._trust_remote_code_for_reload(),
             **self.revision_kwargs,
             **extra_kwargs,
         )
