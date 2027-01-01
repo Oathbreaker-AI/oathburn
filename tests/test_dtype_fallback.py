@@ -28,10 +28,12 @@ def make_settings(dtypes: list[str]) -> Settings:
         SimpleNamespace(
             dtypes=dtypes,
             model="org/test-model",
-            model_commit=None,
+            # Pinned, so no test queries the Hub for a commit hash.
+            model_commit="a" * 40,
             # Set, so that no test looks for a standard tokenizer copy on the Hub.
             tokenizer_subfolder="",
             processor_parts_only=False,
+            trust_remote_code=None,
             max_memory=None,
             device_map="auto",
             system_prompt="",

@@ -153,13 +153,22 @@ def obtain_export_strategy(
             # These are expected and harmless since we're only inspecting model structure, not running inference.
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
-                meta_model = get_model_class(settings.model).from_pretrained(
+                revision = model.revision_kwargs.get("revision", settings.model_commit)
+                trust_remote_code = (
+                    False
+                    if settings.trust_remote_code is False
+                    else (
+                        settings.trust_remote_code is True
+                        or settings.model in model.trusted_models
+                    )
+                )
+                meta_model = get_model_class(
+                    settings.model, revision=revision
+                ).from_pretrained(
                     settings.model,
                     device_map="meta",
                     torch_dtype=torch.bfloat16,
-                    trust_remote_code=True
-                    if settings.model in model.trusted_models
-                    else None,
+                    trust_remote_code=trust_remote_code,
                     **model.revision_kwargs,
                 )
                 footprint_bytes = meta_model.get_memory_footprint()
@@ -245,7 +254,17 @@ def build_model_card(
     """The model card for an exported model: the base model's card with an
     introduction and tags added, or None when the base model has no card."""
     if is_hf_path(settings.model):
-        card = ModelCard.load(settings.model)
+        if settings.model_commit is not None:
+            card_path = Path(
+                huggingface_hub.hf_hub_download(
+                    settings.model,
+                    huggingface_hub.constants.REPOCARD_NAME,
+                    revision=settings.model_commit,
+                )
+            )
+            card = ModelCard.load(card_path)
+        else:
+            card = ModelCard.load(settings.model)
     else:
         card_path = Path(settings.model) / huggingface_hub.constants.REPOCARD_NAME
         if card_path.exists():
@@ -1556,10 +1575,11 @@ def run():
                                 finally:
                                     # Merging deletes the LoRA weights from
                                     # the memory, so we rebuild the trial model
-                                    # even when exporting the merged model failed.
-                                    # Otherwise there would be no adapter left, and
-                                    # retrying from this menu would not work.
-                                    reset_trial_model()
+                                    # when the user can return to a menu (even
+                                    # if exporting failed). Skip the reload when
+                                    # both loops are finished and the run exits.
+                                    if action_loop_active or trial_loop_active:
+                                        reset_trial_model()
 
                             print(f"Model saved to [bold]{save_directory}[/].")
 
@@ -1838,10 +1858,11 @@ def run():
                                 finally:
                                     # Merging deletes the LoRA weights from
                                     # the memory, so we rebuild the trial model
-                                    # even when exporting the merged model failed.
-                                    # Otherwise there would be no adapter left, and
-                                    # retrying from this menu would not work.
-                                    reset_trial_model()
+                                    # when the user can return to a menu (even
+                                    # if exporting failed). Skip the reload when
+                                    # both loops are finished and the run exits.
+                                    if action_loop_active or trial_loop_active:
+                                        reset_trial_model()
 
                             card = build_model_card(
                                 settings,

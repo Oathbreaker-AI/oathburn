@@ -38,6 +38,12 @@ device_map = "auto"
 # it loads the tokenizer from a standard copy it found.
 processor_parts_only = false
 
+# Whether to allow executing custom Python code from the model repository.
+# When absent, Transformers prompts interactively if a model requires remote
+# code. Set to false to disallow remote code everywhere, or true to allow it
+# without prompting.
+# trust_remote_code = false
+
 # Maximum memory to allocate per device.
 # max_memory = { "0" = "20GB", "cpu" = "64GB" }
 

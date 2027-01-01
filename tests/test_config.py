@@ -151,6 +151,23 @@ class ModelValidateInitOnlyTests(unittest.TestCase):
 
         self.assertEqual(settings.max_memory, {"0": "20GiB"})
 
+    def test_trust_remote_code_is_excluded_from_restored_values(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            previous_directory = os.getcwd()
+            os.chdir(directory)
+            try:
+                with patch.object(sys, "argv", ["oathburn"]):
+                    current = Settings(model="current", trust_remote_code=False)
+                    restored = Settings.model_validate_init_only(
+                        {"model": "model", "trust_remote_code": True},
+                        current,
+                    )
+            finally:
+                os.chdir(previous_directory)
+
+        self.assertIs(restored.trust_remote_code, False)
+        self.assertNotIn("trust_remote_code", current.model_dump())
+
 
 class ConfigFileSelectionTests(unittest.TestCase):
     def settings(
@@ -227,6 +244,19 @@ class SettingsUploadTagsTests(unittest.TestCase):
         with patch("sys.argv", ["oathburn", "--upload-tags", '["cli-tag", "test"]']):
             settings = Settings(model="dummy")
             self.assertEqual(settings.upload_tags, ["cli-tag", "test"])
+
+    def test_trust_remote_code_defaults_and_cli_flags(self) -> None:
+        with patch("sys.argv", ["oathburn"]):
+            self.assertIsNone(Settings(model="dummy").trust_remote_code)
+        with patch("sys.argv", ["oathburn", "--trust-remote-code", "false"]):
+            self.assertIs(Settings(model="dummy").trust_remote_code, False)
+        with patch("sys.argv", ["oathburn", "--trust-remote-code", "true"]):
+            self.assertIs(Settings(model="dummy").trust_remote_code, True)
+        with (
+            patch.dict(os.environ, {"OATHBURN_TRUST_REMOTE_CODE": "false"}),
+            patch("sys.argv", ["oathburn"]),
+        ):
+            self.assertIs(Settings(model="dummy").trust_remote_code, False)
 
 
 if __name__ == "__main__":

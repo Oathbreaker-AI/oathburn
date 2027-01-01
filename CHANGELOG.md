@@ -1,6 +1,24 @@
 # Changelog
 
-## Unreleased
+## Oathburn 2.3.1
+
+### Security and revision pinning
+
+- Model reloads (during trial reset, 4-bit CPU merging, and quantized export
+  memory estimation) no longer pass `trust_remote_code=True` unless remote code
+  was explicitly enabled or actually loaded from a dynamic module during the
+  initial model load. Built-in architectures now always reload with
+  `trust_remote_code=False`.
+- Added a `trust_remote_code` setting (`true`, `false`, or unset to keep the
+  interactive prompt; excluded from exported reproducibility files). Setting
+  `trust_remote_code = false` disallows remote code across every tokenizer,
+  processor, and model load.
+- Pinned `model_commit` across `get_model_class()` and `build_model_card()`,
+  preserved an already-pinned `model_commit` when writing `reproduce/`, and
+  auto-pinned Hugging Face Hub model IDs to their resolved commit SHA at load
+  time so initial loads and later reads stay on the same revision.
+- Skipped the post-export trial model reload when running with both a fixed
+  `trial_index` and a fixed `model_action` and exiting immediately afterward.
 
 ### Model loading and dtype fallback
 

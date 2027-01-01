@@ -108,6 +108,34 @@ class ModelCardTests(unittest.TestCase):
         )
         self.assertIn("Qwen/Qwen3-4B-Instruct-2507", card.text)
 
+    def test_hub_model_with_commit_downloads_pinned_revision(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            readme = Path(directory) / "README.md"
+            readme.write_text(BASE_CARD, encoding="utf-8")
+            with (
+                patch("sys.argv", ["oathburn"]),
+                patch(
+                    "oathburn.main.huggingface_hub.hf_hub_download",
+                    return_value=str(readme),
+                ) as download,
+            ):
+                settings = Settings(
+                    model="Qwen/Qwen3-4B-Instruct-2507",
+                    model_commit="a" * 40,
+                )
+                card = build_model_card(
+                    settings, make_modifier(), make_trial(), False, []
+                )
+        assert card is not None
+        download.assert_called_once_with(
+            "Qwen/Qwen3-4B-Instruct-2507",
+            "README.md",
+            revision="a" * 40,
+        )
+        self.assertEqual(
+            card.data.to_dict()["base_model"], "Qwen/Qwen3-4B-Instruct-2507"
+        )
+
     def test_save_model_card_defaults_on(self) -> None:
         self.assertTrue(self.settings("some/model").save_model_card)
 
