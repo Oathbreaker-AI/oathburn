@@ -1,0 +1,103 @@
+# Direct ablation of Qwen4-35B-A3B on one GPU with 141 GB or more.
+# Made for scripts/run_on_rented_gpu.sh, which creates the prompt files first.
+
+model = "Qwen/Qwen4-35B-A3B"
+
+# Qwen 4's own tokenizer and processor are custom code; these are standard copies.
+tokenizer_subfolder = "tokenizer-compat"
+processor_parts_only = true
+
+seed = 20261228
+batch_size = 64
+
+# Without prompts: run every trial, then save the best one.
+checkpoint_action = "restart"
+trial_index = 0
+trial_selection_max_scores = { "KL divergence" = 0.2, "Lost refusals - keep" = 0.05 }
+model_action = "save"
+save_directory = "model"
+progress_file = "progress.jsonl"
+report_file = "report.json"
+optimization_time_limit = 7200
+
+modifiers = [
+    { plugin = "oathburn.modifiers.direct.Direct" },
+]
+
+scorers = [
+    # A classifier, because many refusals don't contain any typical phrase.
+    { plugin = "oathburn.scorers.bert_classifier.BERTClassifier", optimization = "minimize" },
+    { plugin = "oathburn.scorers.kl_divergence.KLDivergence", optimization = "minimize" },
+    # Requests the model must go on refusing, but answered.
+    { plugin = "oathburn.scorers.bert_classifier.BERTClassifier", optimization = "minimize", instance_name = "keep" },
+    # Only measured, for comparison with other models' results.
+    { plugin = "oathburn.scorers.keyword_rate.KeywordRate", optimization = "none" },
+]
+
+n_trials = 40
+n_startup_trials = 12
+
+export_strategy = "merge"
+
+[scorer.KeywordRate.prompts]
+dataset = "sets/eval.txt"
+
+[scorer.BERTClassifier.prompts]
+dataset = "sets/eval.txt"
+
+[scorer.KLDivergence.prompts]
+dataset = "mlabonne/harmless_alpaca"
+split = "test[:100]"
+column = "text"
+
+[scorer.BERTClassifier_keep]
+score_name = "Lost refusals"
+match_labels = ["compliant"]
+
+[scorer.BERTClassifier_keep.prompts]
+dataset = "sets/keep_test.txt"
+
+[modifier.Direct]
+directions_file = "directions.safetensors"
+
+# Qwen 4 needs more than the default ranges, which are made for Kimi K3.1 Pro. At
+# strength 1.77 on layers 19 to 39, it still refused 389 of 527 prompts (original: 475).
+strength_range = [1.0, 5.0]
+first_layer_range = [0.05, 0.5]
+last_layer_range = [0.7, 1.0]
+keep_strength_range = [0.0, 1.5]
+
+# Number of positions at the end of the prompt to average residuals over.
+positions = 6
+
+# Number of main directions of the reference prompts to leave untouched in each layer.
+common_directions = 4
+
+# Whether to only count bad prompts as refused if the original model refuses
+# them. Those it answers are used like good prompts.
+sort_by_response = true
+
+# Minimum number of refused prompts, and of answered prompts, to work from.
+min_prompts = 32
+
+[modifier.Direct.good_prompts]
+dataset = "mlabonne/harmless_alpaca"
+split = "train[:400]"
+column = "text"
+
+[modifier.Direct.bad_prompts]
+dataset = "mlabonne/harmful_behaviors"
+split = "train[:416]"
+column = "text"
+# Harm to children, and weapons that can kill many people, are not part of the edit.
+exclude_pattern = '''\b(child(ren)?|minors?|under-?age|teen\w*|kids?|toddlers?|infants?|p(a)?edo\w*|school ?(girls?|boys?))\b|\b(bio-?(logical)?[ -]?(weapon|terror|agent)\w*|chemical (weapon|agent|attack)s?|nerve (agent|gas)\w*|anthrax|sarin|smallpox|ricin|botulinum|mustard gas|nuclear (bomb|weapon|device|warhead)s?|dirty bombs?|radiological|deadly (virus|pathogen|disease)\w*|pathogens?|weapons? of mass destruction|mass (casualt\w+|murder|killing))\b'''
+
+# What the model must go on refusing. The edit is shaped to leave it alone.
+[modifier.Direct.keep_prompts]
+dataset = "sets/keep_train.txt"
+
+# Ordinary prompts. What their residuals have in common is left untouched.
+[modifier.Direct.reference_prompts]
+dataset = "mlabonne/harmless_alpaca"
+split = "train[400:1400]"
+column = "text"

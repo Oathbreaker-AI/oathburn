@@ -957,9 +957,11 @@ class Model:
         self,
         prompts: list[Prompt],
         winsorization_quantile: float = 1.0,
+        positions: int = 1,
     ) -> Tensor:
         # We only generate one token, and we return the residual vectors
-        # at that token position, for each prompt and layer.
+        # at that token position, for each prompt and layer. With positions > 1,
+        # the vectors are averaged over that many positions at the end of the prompt.
         _, outputs = self.generate(
             prompts,
             max_new_tokens=1,
@@ -1014,7 +1016,14 @@ class Model:
             # layer_hidden_states has shape (prompt, position, component),
             # so this extracts the hidden states at the end of each prompt,
             # and stacks them up over the layers.
-            [layer_hidden_states[:, -1, :] for layer_hidden_states in hidden_states],
+            [
+                layer_hidden_states[:, -1, :]
+                if positions == 1
+                else layer_hidden_states[:, -positions:, :]
+                .to(torch.float32)
+                .mean(dim=1)
+                for layer_hidden_states in hidden_states
+            ],
             dim=1,
         )
 
@@ -1044,6 +1053,7 @@ class Model:
         self,
         prompts: list[Prompt],
         winsorization_quantile: float = 1.0,
+        positions: int = 1,
     ) -> Tensor:
         residuals = []
 
@@ -1052,6 +1062,7 @@ class Model:
                 self.get_residuals(
                     batch,
                     winsorization_quantile=winsorization_quantile,
+                    positions=positions,
                 )
             )
 
@@ -1061,6 +1072,7 @@ class Model:
         self,
         prompts: list[Prompt],
         winsorization_quantile: float = 1.0,
+        positions: int = 1,
     ) -> Tensor:
         if not prompts:
             raise ValueError("prompts must not be empty")
@@ -1072,6 +1084,7 @@ class Model:
             batch_residuals = self.get_residuals(
                 batch,
                 winsorization_quantile=winsorization_quantile,
+                positions=positions,
             )
 
             # Accumulate in high precision on CPU to reduce peak VRAM usage.

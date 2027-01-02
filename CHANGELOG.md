@@ -48,6 +48,36 @@
   ([#16](https://github.com/Vinay-Umrethe/heretic/pull/16),
   [#22](https://github.com/Vinay-Umrethe/heretic/pull/22), Vinay Umrethe).
 
+### Direct ablation, and models of any size
+
+- New modifier `oathburn.modifiers.direct.Direct`. It takes the direction that
+  separates prompts the original model refuses from prompts it answers, leaves
+  what ordinary prompts have in common untouched, and removes the rest from the
+  output projections of a band of layers. Four parameters at most, so a couple of
+  dozen trials are enough. The method is the one
+  [Moe Adham published for Kimi K3.1 Pro](https://github.com/moeadham/kimi-k3.1-pro-abliterated).
+  `config.direct.toml` is a ready-made configuration. The ranges to search are
+  settings, because models need edits of very different strength.
+- New command `oathburn-checkpoint`. It writes an edit directly into the files of
+  a checkpoint, one matrix at a time, without a GPU and with a few GB of memory.
+  It knows plain floating point (Kimi K3.1 Pro), FP8 with 32x32 blocks (DeepSeek
+  V4), and MXFP8 (GLM-5.4), and corrects for rounding, which would otherwise undo
+  part of the edit. The edit is also saved as a small file that repeats it on the
+  original model and checks the result.
+- The Direct modifier can protect refusals. Give it prompts the model must go on
+  refusing (`keep_prompts`), and the edit is shaped to have little effect on
+  prompts like them. It stays a single direction per matrix. On
+  Qwen2.5-0.5B-Instruct, with the same strength and layers, refusals of requests
+  to keep went from 36 of 63 to 1 without the protection and to 30 with it, while
+  other refusals went from 26 of 64 to 1 and 7. The prompts measured were not used
+  for the edit.
+- `config.direct.toml` protects refusals about harm to children and about weapons
+  that can kill many people. `scripts/build_prompt_sets.py` creates the prompt
+  files, and `invert` in the KeywordRate scorer counts the refusals that were lost.
+- `scripts/compare_models.py` runs a configuration's scorers on several models.
+- Prompt datasets can be filtered with `include_pattern` and `exclude_pattern`.
+- The JSON report contains the response prefix.
+
 ### Fixes from the new official Heretic
 
 Heretic is continued at

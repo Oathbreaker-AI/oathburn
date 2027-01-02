@@ -1625,6 +1625,7 @@ def run():
                                         stopped_early=study.user_attrs.get(
                                             "stopped_early"
                                         ),
+                                        response_prefix=settings.response_prefix,
                                     ),
                                 )
                                 print(

@@ -295,7 +295,7 @@ by [Optuna](https://optuna.org/). The optimizer searches for the modifier
 parameters that minimize or maximize the configured scores on the resulting
 model.
 
-Two modifiers are included:
+Three modifiers are included:
 
 * **Arbitrary-Rank Ablation (ARA)**[^4]: the default modifier, developed for
   Heretic. See [the original pull request](https://github.com/p-e-w/heretic/pull/211)
@@ -306,12 +306,43 @@ Two modifiers are included:
   layers, projected abliteration[^6] and norm preservation (MPOA)[^7]. The code
   is in [`abliteration.py`](https://github.com/Oathbreaker-AI/oathburn/blob/master/src/oathburn/modifiers/abliteration.py).
 
+* **Direct ablation**[^8]: removes a single direction per layer from the output
+  projections of a band of layers. It has at most four parameters, so a couple of
+  dozen trials are enough, and it can protect refusals that should stay.
+  [`config.direct.toml`](https://github.com/Oathbreaker-AI/oathburn/blob/master/config.direct.toml)
+  is a ready-made configuration. The code is in [`direct.py`](https://github.com/Oathbreaker-AI/oathburn/blob/master/src/oathburn/modifiers/direct.py).
+
 [^4]: *Weidmann 2026.* Developed for Heretic.
 [^5]: *[Arditi et al. 2024](https://arxiv.org/abs/2406.11717)*
 [^6]: *[Lai 2025 (1)](https://huggingface.co/blog/grimjim/projected-abliteration)*
 [^7]: *[Lai 2025 (2)](https://huggingface.co/blog/grimjim/norm-preserving-biprojected-abliteration)*
+[^8]: *[Adham 2026](https://github.com/moeadham/kimi-k3.1-pro-abliterated)*
 
 The `modifiers` setting switches between them. One modifier is used per run.
+
+
+## Models of any size
+
+Models with hundreds of GB of weights don't have to be loaded to be edited.
+`oathburn-checkpoint` writes an edit directly into the files, one matrix at a
+time, without a GPU:
+
+```sh
+oathburn-checkpoint edit original edited --directions directions.safetensors \
+    --strength 1.5 --first-layer 48 --last-layer 84
+```
+
+It handles plain floating point (Kimi K3.1 Pro), FP8 with 32x32 blocks
+(DeepSeek V4) and MXFP8 (GLM-5.4), and every other byte of the model stays the
+same. The `Direct` modifier saves suitable directions if `directions_file` is set.
+
+The edited folder also gets a small `oathburn_edit.safetensors`. Publish that
+file, and anyone can repeat the edit on the original model and have the result
+checked:
+
+```sh
+oathburn-checkpoint apply original edited --edit oathburn_edit.safetensors
+```
 
 
 ## Reproducible models
